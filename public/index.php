@@ -3,16 +3,27 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Modelora</title>
 <link rel="icon" href="mark.svg?v=2"><link rel="stylesheet" href="style.css">
-<script>document.documentElement.dataset.theme=localStorage.theme||'light'</script>
+<link rel="stylesheet" href="identity.css"><script defer src="identity.js"></script><script>document.documentElement.dataset.theme=localStorage.theme||'dark'</script>
 <script defer src="app.js"></script>
 <script defer src="details.js"></script>
 <script defer src="compare.js"></script></head>
-<body>
+<body class="<?= count(array_intersect(['models','compare','model','library','q'],array_keys($_GET)))?'catalog':'home' ?>">
 <header><nav>
 <a class="brand" href="?<?= isset($_GET['demo'])?'demo=1':'' ?>"><img src="mark.svg?v=2" width="36" alt="">modelora</a>
 <div class="tabs"><button id="explore" class="active">Modeller</button><button id="library">Koleksiyonum <small id="count">0</small></button><button id="compare">Karşılaştır</button></div>
 <div class="right"><button id="theme" aria-label="Temayı değiştir"></button><button id="user" class="solid">Giriş yap</button></div>
 </nav></header>
+<section id="landing">
+<div class="stage">
+<div class="intro">
+<h1>modelora</h1>
+<form id="entry"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
+<input id="query" type="search" placeholder="Model veya geliştirici ara" aria-label="Model ara" maxlength="120" list="recent"><button aria-label="Ara">→</button></form>
+<div id="quick"></div>
+</div>
+<canvas id="emblem" width="1080" height="860" aria-hidden="true"></canvas>
+</div>
+</section>
 <main>
 <section class="sidebar">
 <div class="railhead"><strong>Görev</strong><button id="reset">Sıfırla</button></div>
@@ -33,7 +44,7 @@
 <section class="results">
 <form id="search"><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input id="q" maxlength="120" list="recent" placeholder="Model veya geliştirici ara…" aria-label="Model veya geliştirici"><datalist id="recent"></datalist><kbd>Ctrl K</kbd><button class="solid">Ara</button></form>
 
-<div class="line"><h1 id="title">Modeller</h1><span id="source"></span>
+<div class="line"><h1 id="title">Modeller</h1><span id="source"></span><button id="all">Tüm modeller ↗</button>
 <select id="sort" aria-label="Sıralama"><option value="trend">Trendler</option><option value="downloads">En çok indirilen</option><option value="likes">En beğenilen</option><option value="date">Son güncellenen</option></select>
 
 <button id="view" aria-label="Görünümü değiştir"></button></div>

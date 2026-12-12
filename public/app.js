@@ -8,6 +8,7 @@ const tasks={'image-text-to-text':'Görsel ve metin','text-generation':'Metin ü
 const options=(map)=>Object.entries(map).map(([k,v])=>`<option value="${esc(k)}">${esc(v)}</option>`).join('');
 const controls=['q','task','lib','lang','sort','format','size','license'];
 const url=new URLSearchParams(location.search),demo=url.get('demo')==='1';
+const home=document.body.classList.contains('home');
 let me,items=[],source='',library=false,chosen=JSON.parse(localStorage.selection||'[]').filter(x=>!!x.demo===demo),seq=0;
 let timer;
 function notify(text){
@@ -83,7 +84,7 @@ function card(m){
     const [org,name]=m.id.includes('/')?m.id.split('/'):['Hugging Face',m.id];
     const saved=!!me.saved[m.id],selected=chosen.some(x=>x.id===m.id);
     const task=tasks[m.task]||m.task||'—';
-    return '<article data-id="'+esc(m.id)+'">'+avatar(org)+
+    return '<article data-id="'+esc(m.id)+'">'+avatar(m.id)+
         '<div class="identity"><span>'+esc(org)+'</span><button class="name" data-action="detail">'+esc(name)+'</button>'+
         (library && m.note?'<p>'+esc(m.note.slice(0,110))+'</p>':'')+'</div>'+
         '<div class="metadata"><span>'+esc(task)+'</span><span>'+esc([params(m.b),m.license].filter(Boolean).join(' · ')||'—')+'</span></div>'+
@@ -94,9 +95,9 @@ function card(m){
 }
 function render(){
     const list=library?Object.values(me.saved):items;
-    $('title').textContent=library?'Koleksiyonum':'Modeller';
+    $('title').textContent=home?'Trendler':library?'Koleksiyonum':'Modeller';
     $('count').textContent=Object.keys(me.saved).length;
-    $('explore').classList.toggle('active',!library);
+    $('explore').classList.toggle('active',!library&&!home);
     $('library').classList.toggle('active',library);
     $('folder').hidden=!library;
     fillSelect('folder',list.map(m=>m.folder),'Tüm koleksiyonlar');
@@ -114,15 +115,15 @@ function render(){
         const key=({trend:'rank',date:'date'})[$('sort').value]||$('sort').value;
         shown.sort((a,b)=>a[key]<b[key]?1:a[key]>b[key]?-1:0);
     }
-    $('source').textContent=shown.length+' · '+(library?(shown.some(m=>m.demo)?'Örnek veri içerir':'Kayıtlı modeller'):source);
-    $('grid').innerHTML=shown.map(card).join('')||`<div class="box empty">${library&&!list.length?'Kaydettiğin modeller burada görünür.':'Eşleşme bulunamadı. Filtreleri sıfırlamayı dene.'}</div>`;
+    $('source').textContent=(home?'':shown.length+' · ')+(library?(shown.some(m=>m.demo)?'Örnek veri içerir':'Kayıtlı modeller'):source);
+    $('grid').innerHTML=(home?shown.slice(0,6):shown).map(card).join('')||`<div class="box empty">${library&&!list.length?'Kaydettiğin modeller burada görünür.':'Eşleşme bulunamadı. Filtreleri sıfırlamayı dene.'}</div>`;
     syncControls();showTray();
 }
 async function load(){
     const request=++seq;
     if(library)return render();
     const filters=Object.fromEntries(controls.map(k=>[k,$(k).value]));
-    localStorage.filters=JSON.stringify(filters);
+    if(!home&&!url.has('model'))localStorage.filters=JSON.stringify(filters);
     $('grid').innerHTML='<div class="box empty">Modeller yükleniyor…</div>';
     const result=await api('models',{...filters,demo:+demo});
     if(request!==seq)return;
@@ -146,9 +147,11 @@ async function start(){
         const button=e.target.closest('button');
         if(button){$('task').value=button.dataset.task;syncControls();load()}
     };
-    const filters=JSON.parse(localStorage.filters||'{}');
+    const filters=home||url.has('model')||url.has('library')||url.has('compare')?{}:url.has('q')?{q:url.get('q')}:JSON.parse(localStorage.filters||'{}');
+    if(url.has('library'))library=true;
+    if(url.has('model'))filters.q=url.get('model');
     for(const k of controls)if(filters[k] && k!=='license')$(k).value=filters[k];
-    $('grid').classList.toggle('list',localStorage.view!=='cards');
+    $('grid').classList.toggle('list',home||localStorage.view!=='cards');
     me=await api('init');
     $('user').textContent=me.name||'Giriş yap';
     $('recent').innerHTML=me.recent.map(v=>`<option value="${esc(v)}"></option>`).join('');
@@ -157,6 +160,10 @@ async function start(){
         $('license').value=filters.license;localStorage.filters=JSON.stringify(filters);render();
     }
     if(url.has('compare'))await openShared();
+    if(url.has('model')){
+        const m=items.find(x=>x.id===url.get('model'))||me.saved[url.get('model')];
+        if(m)detail(m);else notify('Model bulunamadı.');
+    }
 }
 $('search').onsubmit=e=>{e.preventDefault();load()};
 for(const k of [...controls.slice(1),'folder'])$(k).onchange=load;
@@ -164,7 +171,15 @@ $('reset').onclick=()=>{clearFilters();load()};
 $('view').onclick=()=>{localStorage.view=$('grid').classList.toggle('list')?'list':'cards';syncControls()};
 $('theme').onclick=()=>document.documentElement.dataset.theme=localStorage.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';
 $('close').onclick=()=>dialog.close();
-$('library').onclick=()=>{library=true;clearFilters();load()};
-$('explore').onclick=()=>{library=false;clearFilters();load()};
-document.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='k'&&!dialog.open){e.preventDefault();$('q').focus()}};
+$('library').onclick=()=>goTo({library:1});
+$('explore').onclick=$('all').onclick=()=>goTo({models:1});
+document.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='k'&&!dialog.open){e.preventDefault();$(home?'query':'q').focus()}};
 $('help').onclick=()=>modal(`<h2>Model rehberi</h2><p>Görev, modelin ne yaptığını gösterir. Kütüphane, onu kullanmak için gereken yazılım aracıdır. Lisans için modelin kaynak sayfasını incele.</p><p>M milyon, B milyar parametre demektir. Daha fazla parametre veya indirme daha yüksek kaliteyi garanti etmez.</p><p>Arama en fazla 48 sonuç getirir. Boyut ve lisans bu grup içinde süzülür. Eksik alanlar çizgiyle gösterilir. Demo istatistikleri ve etiketleri örnek amaçlıdır.</p>`);
+
+function goTo(query){
+    if(demo)query.demo=1;
+    location.search=new URLSearchParams(query);
+}
+$('entry').onsubmit=e=>{e.preventDefault();goTo({q:$('query').value.trim()})};
+$('quick').innerHTML=['Qwen','Llama','Whisper','Gemma'].map(v=>'<button>'+v+'</button>').join('');
+$('quick').onclick=e=>{if(e.target.tagName==='BUTTON')goTo({q:e.target.textContent})};

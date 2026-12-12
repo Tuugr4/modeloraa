@@ -32,8 +32,18 @@ $('grid').onclick=e=>{
 };
 function detail(m){
     const saved=me.saved[m.id]||{};
+    const link=new URL(location.href);
+    link.search=new URLSearchParams(m.demo?{model:m.id,demo:1}:{model:m.id});
+    if(!url.has('model'))history.replaceState(null,'',link);
+    document.title=m.id+' · Modelora';
+    dialog.onclose=()=>{
+        dialog.onclose=null;document.title='Modelora';
+        if(url.has('model')){clearFilters();history.replaceState(null,'',demo?'?models&demo=1':'?models');url.delete('model');load()}
+        else history.replaceState(null,'',location.pathname+(url.size?'?'+url:''));
+    };
     const folders=new Set(Object.values(me.saved).map(x=>x.folder).filter(Boolean));
-    modal(`${m.demo?'<p>Örnek veri</p>':''}<h2>${esc(m.id)}</h2>
+    modal(`${m.demo?'<p>Örnek veri</p>':''}<section class="profile">${avatar(m.id)}<div><span>${esc(m.id.split('/')[0])}</span><h2>${esc(m.id.split('/').pop())}</h2></div></section>
+        <div class="repoid"><code>${esc(m.id)}</code><button id="copyId">Kimliği kopyala</button><button id="shareModel">Bağlantı</button></div>
         <p>${esc(tasks[m.task]||m.task)} · ${esc(m.lib)} · ${esc(m.license)} · ${params(m.b)||'Boyut bilinmiyor'}</p>
         <div class="row">↓ ${num(m.downloads)} indirme · ♡ ${num(m.likes)} beğeni · ${esc(m.date?.slice(0,10))}</div>
         <div class="actions"><a class="button" target="_blank" rel="noopener" href="https://huggingface.co/${esc(m.id)}">Model sayfası ↗</a>
@@ -52,6 +62,9 @@ function detail(m){
         <label>Etiketler<input name="labels" maxlength="80" value="${esc(saved.labels||'')}"></label>
         <label>Puan<select name="rating" id="rating">${options(['Puansız','★','★★','★★★','★★★★','★★★★★'])}</select></label>
         <button class="solid">Kaydet</button></form>`);
+    for(const [key,value] of [['copyId',m.id],['shareModel',link.href]])$(key).onclick=async()=>{
+        try{await navigator.clipboard.writeText(value);notify('Kopyalandı')}catch{prompt('Kopyala',value)}
+    };
     $('rating').value=saved.rating||0;
     $('edit').onsubmit=e=>{e.preventDefault();update(m,Object.fromEntries(new FormData(e.target)))};
     $('toggle').onclick=()=>{dialog.close();pick(m)};
