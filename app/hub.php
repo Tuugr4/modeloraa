@@ -47,7 +47,10 @@ function models(array $filters, bool $demo): array {
     $q=trim($filters['q']??'');
     checkInput(strlen($q)<=150);
     $sort=['trend'=>'trendingScore','downloads'=>'downloads','likes'=>'likes','date'=>'lastModified'][$filters['sort']??'']??'trendingScore';
-    $params=['limit'=>48,'sort'=>$sort,'direction'=>-1];
+    $params=['limit'=>24,'sort'=>$sort,'direction'=>-1];
+    $cursor=$filters['cursor']??'';
+    checkInput(is_string($cursor) && strlen($cursor)<4096);
+    if ($cursor!=='') $params['cursor']=$cursor;
     if ($author!=='') $params['author']=$author;
     if ($q!=='') $params['search']=$q;
     if (!empty($filters['task'])) $params['pipeline_tag']=$filters['task'];
@@ -56,7 +59,7 @@ function models(array $filters, bool $demo): array {
     foreach ($tags as $tag) $url.='&filter='.rawurlencode($tag);
     foreach (['downloads','likes','pipeline_tag','library_name','safetensors','tags','lastModified','trendingScore'] as $field) $url.='&expand='.$field;
     if ($exact!=='') $url='https://huggingface.co/api/models/'.$exact.'?expand=downloads&expand=likes&expand=pipeline_tag&expand=library_name&expand=safetensors&expand=tags&expand=lastModified&expand=createdAt&expand=sha';
-    $key=hash('sha256',$url);
+    $key=hash('sha256','pages:'.$url);
     $cache=sql('SELECT * FROM cache WHERE key=?',[$key])->fetch();
     if (!$demo && (!$cache || time()-$cache['stamp']>900)) {
         $ch=curl_init($url);
@@ -64,6 +67,14 @@ function models(array $filters, bool $demo): array {
             curl_setopt($ch,CURLOPT_SSL_OPTIONS,CURLSSLOPT_NATIVE_CA);
         }
         curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>3,CURLOPT_TIMEOUT=>7,CURLOPT_USERAGENT=>'Modelora/1.0']);
+        $next=null;
+        curl_setopt($ch,CURLOPT_HEADERFUNCTION,function($ch,$line) use (&$next){
+            if (stripos($line,'link:')===0 && preg_match('~<([^>]+)>; *rel="?next~i',$line,$match)) {
+                parse_str(parse_url($match[1],PHP_URL_QUERY)??'', $query);
+                $next=$query['cursor']??null;
+            }
+            return strlen($line);
+        });
         $raw=curl_exec($ch);
         $rows=json_decode($raw?:'null',true);
         if ($exact && isset($rows['id'])) $rows=[$rows];
@@ -75,11 +86,11 @@ function models(array $filters, bool $demo): array {
                 $items[]=$m;
                 sql('INSERT OR REPLACE INTO stats VALUES (?,?,?,?)',[$m['id'],date('Y-m-d'),$m['downloads'],$m['likes']]);
             }
-            sql('INSERT OR REPLACE INTO cache VALUES (?,?,?)',[$key,json_encode($items),time()]);
-            return ['source'=>'Hugging Face','items'=>$items];
+            sql('INSERT OR REPLACE INTO cache VALUES (?,?,?)',[$key,json_encode(['items'=>$items,'next'=>$next]),time()]);
+            return ['source'=>'Hugging Face','items'=>$items,'next'=>$next];
         }
     }
-    if (!$demo && $cache) return ['source'=>'Önbellek · '.date('d.m H:i',$cache['stamp']),'items'=>json_decode($cache['body'],true)];
+    if (!$demo && $cache) return ['source'=>'Önbellek · '.date('d.m H:i',$cache['stamp']),...json_decode($cache['body'],true)];
     if (!$demo) return ['source'=>'Bağlantı kurulamadı','retry'=>$url,'items'=>[]];
     $items=array_filter(demoModels(),fn($m)=> (!$author || strcasecmp(explode('/',$m['id'])[0],$author)===0) &&
         (!$exact || $exact===$m['id']) && stripos($m['id'],$q)!==false &&
