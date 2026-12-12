@@ -1,0 +1,55 @@
+#arena{--c0:#9482ff;--c1:#27b99e;--c2:#e79956;max-width:1160px;width:92%;margin:38px auto 110px;overflow-wrap:anywhere}
+.arenaTitle,.arenaTitle>div,#picker,.standings section>div:first-child{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.arenaTitle{justify-content:space-between;margin:30px 0 14px}
+#arena button,#arena select{border:1px solid var(--edge);font-size:13px}
+#arena button.solid{color:var(--bg)}
+#arena summary{cursor:pointer;color:var(--sub);font-size:13px}
+#arena summary:hover,#arena a:hover{color:var(--hot)}
+#picker{align-items:end}
+#picker label{flex:1;min-width:190px;margin-bottom:0}
+#dashboard{margin-top:26px}
+.standings,#samples{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:14px}
+.standings section,#samples a{padding:21px;border:1px solid var(--edge);border-top:3px solid var(--team,var(--hot));border-radius:14px;background:linear-gradient(140deg,color-mix(in srgb,var(--team,var(--hot)) 9%,transparent),transparent 75%),var(--paper)}
+.standings section>div:first-child{flex-wrap:nowrap;font-weight:600;min-height:48px}
+.standings .avatar{flex:none;width:38px;height:38px}
+.number{font-weight:600;font-size:40px;letter-spacing:-.05em;font-variant-numeric:tabular-nums;margin:16px 0}
+.number span{font-size:16px;color:var(--sub);letter-spacing:0}
+.number small{display:block;font-size:13px;background:none;padding:0;letter-spacing:0;color:var(--ink);font-weight:500}
+#arena h3{margin:28px 0 8px;font-size:17px}
+#arena h2{font-size:23px}
+#arena p{line-height:1.6}
+#samples{margin-top:18px}
+#samples strong,#samples span,.scoreTable th span{display:block}
+#samples strong{font-size:17px;margin:15px 0 6px}
+#samples span,.scoreTable th span{font-weight:400;color:var(--sub);font-size:13px}
+.scrollTable{margin:16px 0;overflow:auto;border:1px solid var(--edge);border-radius:12px}
+#arena td,#arena th{padding:15px 17px;min-width:156px;vertical-align:top}
+#arena th{background:var(--wash);color:var(--ink);font-weight:500}
+#arena tr:last-child td,#arena tbody tr:last-child th{border-bottom:none}
+#arena th:first-child{position:sticky;left:0;z-index:1;width:21%}
+#arena .scoreTable thead th:not(:first-child){box-shadow:inset 0 3px var(--team)}
+.scoreTable strong{font-size:19px;font-variant-numeric:tabular-nums}
+.scoreTable b{font-size:11px;color:color-mix(in srgb,var(--team),var(--ink) 26%);margin-left:9px}
+.scale{height:6px;border-radius:6px;background:var(--edge);margin:9px 0 10px}
+.scale i{display:block;border-radius:6px;height:100%;background:var(--team)}
+.scoreTable a{color:var(--hot)}
+#arena details p{margin:8px 0;font-size:12px}
+#arena .scoreTable summary{font-size:12px}
+@media(max-width:720px){
+#arena{margin-top:12px}
+#arena .standings{display:flex;flex-direction:column;gap:8px}
+.standings section{padding:12px;display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;border-top:1px solid var(--edge);border-left:3px solid var(--team)}
+.number{font-size:25px;margin:0;text-align:right}
+.number span,.number small{font-size:11px}
+#arena th:first-child{min-width:100px}
+#arena th,#arena td{font-size:12px;padding:12px;min-width:126px}
+.arenaTitle{margin-top:18px}
+#arena button,#arena select{padding:8px;font-size:12px}
+}
+@media print{
+body:has(#arena:not([hidden])) #arena{display:block!important;width:100%;color:black;--ink:black;--sub:#333;--paper:white;--wash:white;--bg:white}
+#arena button,#arena select,#change{display:none}
+#arena td,#arena th,#arena th:first-child{position:static;min-width:0;font-size:10px;padding:6px}
+#arena .scrollTable{overflow:visible}
+#arena tr{break-inside:avoid}
+}
