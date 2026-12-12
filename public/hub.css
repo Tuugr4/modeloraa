@@ -1,0 +1,55 @@
+#sections,#resources{width:92%;max-width:1160px;margin:20px auto}
+#sections,.pager,.resourceRow,.memtop,.fields,.fields label div{display:flex;align-items:center;gap:16px}
+#sections{border-bottom:1px solid var(--edge);gap:25px}
+#sections a{padding:12px 0;color:var(--sub);border-bottom:2px solid transparent}
+#sections a.selected{color:var(--ink);border-color:var(--hot)}
+#resources{padding-bottom:140px}
+#resources>p{margin:12px 0 24px}
+.resourceRow{padding:17px 10px;border-bottom:1px solid var(--edge)}
+.resourceRow:hover{background:var(--wash)}
+.resourceRow .avatar{flex-shrink:0}
+.resourceRow strong{display:block;font-size:16px;overflow-wrap:anywhere}
+.resourceRow span,.resourceRow b,.memtop span,.legend{color:var(--sub);font-size:13px}
+.resourceRow small{margin-left:auto;max-width:32%;overflow-wrap:anywhere}
+.pager{justify-content:center;margin:26px 0;color:var(--sub)}
+.pager button,.memtop button{border:1px solid var(--edge)}
+.pager button:disabled{opacity:.35}
+#memory{margin:25px 0;background:var(--wash);border:1px solid var(--edge);padding:22px;border-radius:14px}
+.memtop{margin-bottom:16px;justify-content:space-between}
+.memtop h3{font-size:18px;margin:0;margin-right:auto}
+.fields label{flex:1;min-width:0;font-size:13px;color:var(--sub);margin:0}
+.fields label div{border:1px solid var(--edge);border-radius:8px;padding-right:12px;background:var(--paper);gap:0;margin-top:6px}
+.fields input{margin:0;border:none;color:var(--ink);font-size:16px;font-weight:600}
+.barline{display:grid;grid-template-columns:45px 1fr 98px 50px;align-items:center;gap:10px;margin:16px 0;font-variant-numeric:tabular-nums}
+.barline span{text-align:right}
+.barline strong{font:13px monospace}
+.track{background:var(--edge);height:9px;position:relative;border-radius:4px}
+.track i{display:block;background:var(--bar);height:100%;border-radius:4px;transition:width .25s}
+.track b{position:absolute;width:2px;background:var(--ink);top:-4px;bottom:-4px}
+.fits{--bar:#27b497}
+.over{--bar:#9374f6}
+.barline small{text-align:center;color:color-mix(in srgb,var(--bar),var(--ink) 25%);background:color-mix(in srgb,var(--bar) 13%,transparent)}
+.legend{text-align:right;margin:10px 0;font-size:12px}
+#readme{margin-top:27px;padding-top:22px;border-top:1px solid var(--edge);min-width:0}
+#readme a{color:var(--hot)}
+#readme .memtop{font-size:13px}
+#readme pre,.markdown>div{overflow:auto;max-width:100%}
+#readme pre{padding:16px;border:1px solid var(--edge);border-radius:12px;background:var(--wash);font:13px/1.7 Consolas,monospace}
+#readme>pre{white-space:pre-wrap}
+.markdown{font-size:15px;line-height:1.75}
+.markdown p{font:inherit;color:inherit;margin:12px 0}
+.markdown h2,.markdown h3{margin:26px 0 12px}
+.markdown code{color:var(--hot);background:var(--wash);border-radius:4px}
+.markdown pre code{color:var(--ink)}
+.markdown td,.markdown th{min-width:88px}
+#resources #readme{max-width:900px;margin:26px auto}
+@media(max-width:620px){
+#sections,.pager{gap:14px;font-size:13px}
+#memory{padding:14px}
+.fields{gap:10px}
+.barline{font-size:12px;grid-template-columns:38px 1fr 76px 42px;gap:6px}
+.barline small{padding:3px}
+.resourceRow{flex-wrap:wrap;gap:8px}
+.resourceRow div{max-width:calc(100% - 60px)}
+.resourceRow small{max-width:90%;margin-left:54px}
+}
