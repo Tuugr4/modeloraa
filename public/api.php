@@ -27,8 +27,21 @@ try {
     }
     $result=[];
     switch ($action) {
+        case 'browser':
+            checkInput(is_array($data['rows']??null) && count($data['rows'])<=48);
+            $items=[];
+            foreach ($data['rows'] as $row) {
+                if (!validId($row['id']??null)) continue;
+                $m=normalizeModel($row);
+                foreach (['likes','downloads','rank','b'] as $field) checkInput($m[$field]===null || is_numeric($m[$field]));
+                foreach (['task','lib','date','license'] as $field) checkInput($m[$field]===null || is_string($m[$field]));
+                checkInput(is_array($m['tags']) && count($m['tags'])===count(array_filter($m['tags'],'is_string')));
+                $items[]=$m;
+            }
+            $result=['source'=>'Hugging Face','items'=>$items];
+            // Tarayıcıdan gelen yanıt yalnızca bu oturumda kullanılır.
         case 'models':
-            $result=models($_GET,($_GET['demo']??'')==='1');
+            if ($action==='models') $result=models($_GET,($_GET['demo']??'')==='1');
             foreach ($result['items'] as $item) $_SESSION['seen'][$item['id']]=$item;
             $_SESSION['seen']=array_slice($_SESSION['seen']??[],-300,null,true);
             if (trim($_GET['q']??'')!=='') sql('INSERT OR REPLACE INTO history VALUES (?,?,?)',[$owner,$_GET['q'],time()]);

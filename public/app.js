@@ -23,6 +23,17 @@ async function api(action,query={},body){
     }:{});
     const value=await response.json();
     if(!response.ok) throw Error(value.error);
+    if(action==='models' && value.retry){
+        try{
+            const endpoint=new URL(value.retry);
+            if(endpoint.origin!=='https://huggingface.co'||endpoint.pathname!=='/api/models')throw Error();
+            const res=await fetch(endpoint,{credentials:'omit',signal:AbortSignal.timeout(9000)});
+            if(!res.ok)throw Error();
+            return await api('browser',{}, {rows:await res.json()});
+        }catch{
+            value.offline=true;
+        }
+    }
     return value;
 }
 window.addEventListener('unhandledrejection',e=>notify(e.reason.message));
@@ -101,7 +112,7 @@ function render(){
         shown.sort((a,b)=>a[key]<b[key]?1:a[key]>b[key]?-1:0);
     }
     $('source').textContent=shown.length+' · '+(library?(shown.some(m=>m.demo)?'Örnek veri içerir':'Kayıtlı modeller'):source);
-    $('grid').innerHTML=shown.map(card).join('')||`<div class="box empty">${library&&!list.length?'Bir modelin yıldızına dokunarak koleksiyonunu oluştur.':'Eşleşme bulunamadı. Filtreleri sıfırlamayı dene.'}</div>`;
+    $('grid').innerHTML=shown.map(card).join('')||`<div class="box empty">${library&&!list.length?'Kaydettiğin modeller burada görünür.':'Eşleşme bulunamadı. Filtreleri sıfırlamayı dene.'}</div>`;
     syncControls();showTray();
 }
 async function load(){
@@ -114,6 +125,10 @@ async function load(){
     if(request!==seq)return;
     items=result.items;source=result.source;
     render();
+    if(result.offline){
+        $('grid').innerHTML='<div class="empty">Hugging Face bağlantısı kurulamadı.<br><button id="retry">Tekrar dene</button> <a class="button" href="?demo=1&models">Demo verilerini aç</a></div>';
+        $('retry').onclick=load;
+    }
 }
 function clearFilters(){
     for(const k of [...controls,'folder'])$(k).selectedIndex=0;

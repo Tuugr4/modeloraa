@@ -72,10 +72,11 @@ function models(array $filters, bool $demo): array {
         }
     }
     if (!$demo && $cache) return ['source'=>'Önbellek · '.date('d.m H:i',$cache['stamp']),'items'=>json_decode($cache['body'],true)];
+    if (!$demo) return ['source'=>'Bağlantı kurulamadı','retry'=>$url,'items'=>[]];
     $items=array_filter(demoModels(),fn($m)=>stripos($m['id'],$q)!==false &&
         (empty($filters['task']) || $filters['task']===$m['task']) &&
         !array_diff($tags,[$m['lib'],'safetensors',...$m['tags']]));
     $field=['lastModified'=>'date','trendingScore'=>'rank'][$sort]??$sort;
     usort($items,fn($a,$b)=>$b[$field]<=>$a[$field]);
-    return ['source'=>$demo?'Demo · örnek veriler':'API’ye ulaşılamadı · örnek veriler','items'=>$items];
+    return ['source'=>'Demo','items'=>$items];
 }
