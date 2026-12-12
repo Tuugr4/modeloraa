@@ -2,11 +2,15 @@
 declare(strict_types=1);
 ini_set('display_errors','0');
 date_default_timezone_set('Europe/Istanbul');
-session_start(['cookie_httponly'=>true,'cookie_samesite'=>'Strict','use_strict_mode'=>true]);
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 try {
     require '../app/store.php';
+    $sessions=$dir.'/sessions';
+    if (!is_dir($sessions)) mkdir($sessions,0700,true);
+    session_save_path($sessions);
+    session_name('MODELORA');
+    if (!session_start(['cookie_httponly'=>true,'cookie_samesite'=>'Strict','use_strict_mode'=>true])) throw new RuntimeException();
     require '../app/hub.php';
     $_SESSION['token']??=bin2hex(random_bytes(24));
     if (!preg_match('/^[a-f0-9]{48}$/D',$_COOKIE['guest']??'')) {

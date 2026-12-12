@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id), dialog=document.querySelector('dialog');
 const esc=v=>String(v??'—').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const num=n=>n==null?'—':n.toLocaleString('tr-TR');
-const compact=n=>n==null?'—':new Intl.NumberFormat('tr',{notation:'compact',maximumFractionDigits:1}).format(n);
+const compact=n=>n==null?'—':new Intl.NumberFormat('tr',{notation:'compact',maximumFractionDigits:1}).format(n).replace(/\sB$/,' bin');
 const params=b=>b==null?'':b<1?num(Math.round(b*1000))+'M':num(+b.toFixed(2))+'B';
 const tasks={'text-generation':'Metin üretimi','text-to-image':'Görsel üretimi','automatic-speech-recognition':'Konuşmayı yazıya çevirme','feature-extraction':'Vektör çıkarma','translation':'Çeviri','image-classification':'Görsel sınıflandırma','fill-mask':'Boşluk doldurma','text-classification':'Metin sınıflandırma','audio-classification':'Ses sınıflandırma','image-to-text':'Görselden metne'};
 const options=(map)=>Object.entries(map).map(([k,v])=>`<option value="${esc(k)}">${esc(v)}</option>`).join('');
