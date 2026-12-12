@@ -77,6 +77,7 @@ function detail(m){
     calculate();
     const box=$('stats');
     if(!m.demo)api('stats',{id:m.id}).then(rows=>{
+        if(!rows.length)return;
         box.innerHTML='<h3>Günlük gözlemler</h3>'+rows.map(r=>`<div>${esc(r.day)} · ↓ ${num(r.downloads)} · ♡ ${num(r.likes)}<meter min="0" max="${Math.max(1,...rows.map(x=>x.downloads))}" value="${r.downloads}"></meter></div>`).join('');
     });
 }

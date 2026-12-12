@@ -15,7 +15,7 @@
 #landing:before{content:"";position:absolute;inset:0;background-image:linear-gradient(90deg,var(--edge) 1px,transparent 1px),linear-gradient(var(--edge) 1px,transparent 1px);background-size:54px 54px;mask-image:radial-gradient(ellipse 42% 74% at 76% 50%,#0008,transparent)}
 #emblem{position:absolute;width:55%;right:-4%;pointer-events:none}
 .intro{width:49%;position:relative;z-index:1;animation:arrive .65s ease-out both}
-.intro h1{font:600 clamp(64px,8vw,110px)/1 Arial,sans-serif;letter-spacing:-.088em;margin:0 0 32px -.04em}
+.intro h1{font:600 clamp(64px,8vw,110px)/1 Arial,sans-serif;letter-spacing:-.068em;margin:0 0 32px -.04em}
 #entry,.profile,.repoid,#quick{display:flex;align-items:center;gap:10px}
 #entry{background:var(--paper);border:1px solid color-mix(in srgb,var(--sub) 38%,transparent);border-radius:13px;padding:8px 9px 8px 18px;box-shadow:inset 0 1px 1px #ffffff0d,0 12px 35px #0001;color:var(--sub)}
 #entry:focus-within{border-color:var(--hot)}

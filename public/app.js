@@ -123,7 +123,7 @@ async function load(){
     const request=++seq;
     if(library)return render();
     const filters=Object.fromEntries(controls.map(k=>[k,$(k).value]));
-    if(!home&&!url.has('model'))localStorage.filters=JSON.stringify(filters);
+    if(!home&&!url.has('model')&&!url.has('compare'))localStorage.filters=JSON.stringify(filters);
     $('grid').innerHTML='<div class="box empty">Modeller yükleniyor…</div>';
     const result=await api('models',{...filters,demo:+demo});
     if(request!==seq)return;
@@ -156,7 +156,7 @@ async function start(){
     $('user').textContent=me.name||'Giriş yap';
     $('recent').innerHTML=me.recent.map(v=>`<option value="${esc(v)}"></option>`).join('');
     await load();
-    if(filters.license && [...$('license').options].some(o=>o.value===filters.license)){
+    if(!home && filters.license && [...$('license').options].some(o=>o.value===filters.license)){
         $('license').value=filters.license;localStorage.filters=JSON.stringify(filters);render();
     }
     if(url.has('compare'))await openShared();
