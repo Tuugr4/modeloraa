@@ -53,6 +53,9 @@ function models(array $filters, bool $demo): array {
     $cache=sql('SELECT * FROM cache WHERE key=?',[$key])->fetch();
     if (!$demo && (!$cache || time()-$cache['stamp']>900)) {
         $ch=curl_init($url);
+        if (PHP_OS_FAMILY==='Windows' && defined('CURLSSLOPT_NATIVE_CA')) {
+            curl_setopt($ch,CURLOPT_SSL_OPTIONS,CURLSSLOPT_NATIVE_CA);
+        }
         curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>3,CURLOPT_TIMEOUT=>7,CURLOPT_USERAGENT=>'Modelora/1.0']);
         $raw=curl_exec($ch);
         $rows=json_decode($raw?:'null',true);
