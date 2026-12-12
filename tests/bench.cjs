@@ -1,7 +1,7 @@
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const vm=require('node:vm');
-const ctx={};
+const ctx={hf:'https://huggingface.co'};
 vm.runInNewContext(fs.readFileSync('public/bench.js','utf8')+';this.ids=metaIds',ctx);
 const series=ctx.ids.map(id=>({scores:ctx.official(id)}));
 const rows=ctx.matrix(series);
