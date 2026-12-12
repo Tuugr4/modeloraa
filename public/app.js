@@ -31,22 +31,56 @@ function fillSelect(id,values,label){
     $(id).innerHTML=options({'':label,...Object.fromEntries([...new Set(values.filter(Boolean))].map(v=>[v,v]))});
     $(id).value=old; if($(id).selectedIndex<0)$(id).value='';
 }
+const icons={
+  theme:'M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z',
+  view:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  list:'M3 5h18M3 12h18M3 19h18',
+  save:'M6 4Q6 3 7 3H17Q18 3 18 4V21L12 17 6 21Z',
+  download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+  heart:'M12 21 4 13C-3 5 7 0 12 7 17 0 27 5 20 13Z',
+  plus:'M12 5v14M5 12h14',check:'M4 12l5 5L20 6',
+  text:'M4 7V4h16v3M12 4v16M8 20h8',
+  image:'M3 3h18v18H3zM3 17l6-6 5 5 3-3 4 4M16 8h.5',
+  sound:'M3 10v4M7 6v12M12 3v18M17 7v10M21 10v4',
+  vector:'M5 5h14L12 19zM3 3h4v4H3zM17 3h4v4h-4zM10 17h4v4h-4z',
+  lang:'M3 6h12M9 3v3M5 9l6 7M13 6Q12 13 3 17M12 21l5-12 5 12M14 17h6',
+  scan:'M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M8 12h8',
+  dots:'M4 12h1M11 12h1M18 12h1'
+};
+function icon(key){return '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="'+icons[key]+'"/></svg>'}
+function avatar(org){
+    let seed=17;
+    for(const c of org)seed=(Math.imul(seed,31)+c.charCodeAt(0))>>>0;
+    const hue=seed%360;
+    let tiles='';
+    for(let y=0;y<7;y++)for(let x=0;x<4;x++){
+        seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+        if(seed%100<43)continue;
+        for(const col of new Set([x,6-x]))tiles+='<rect x="'+col+'" y="'+y+'" width="1" height="1" opacity="'+(seed%3===0?.53:1)+'"/>';
+    }
+    return '<svg class="avatar" aria-hidden="true" viewBox="-2 -2 11 11" style="--tone:'+hue+'">'+tiles+'</svg>';
+}
+function syncControls(){
+    for(const el of $('tasks').children)el.classList.toggle('active',el.dataset.task===$('task').value);
+    $('view').innerHTML=icon($('grid').classList.contains('list')?'view':'list');
+    $('reset').hidden=!controls.some(k=>$(k).value && k!=='sort')&&!$('folder').value;
+}
 function card(m){
     const [org,name]=m.id.includes('/')?m.id.split('/'):['Hugging Face',m.id];
     const saved=!!me.saved[m.id],selected=chosen.some(x=>x.id===m.id);
-    const tags=[tasks[m.task]||m.task,params(m.b),m.license].filter(Boolean);
-    return `<article data-id="${esc(m.id)}">
-        <div class="row"><span class="avatar" style="--tone:${org.charCodeAt(0)*17%360}">${esc(org[0].toUpperCase())}</span>${esc(org)}
-        <button class="push star ${saved?'on':''}" data-action="star" aria-label="Favorileri değiştir" aria-pressed="${saved}">${saved?'★':'☆'}</button></div>
-        <button class="name" data-action="detail">${esc(name)}</button>
-        <div class="meta">${tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
-        ${library && m.note?`<p>${esc(m.note.slice(0,110))}</p>`:''}
-        <div class="row bottom"><span title="İndirme">↓ ${compact(m.downloads)}</span><span title="Beğeni">♡ ${compact(m.likes)}</span>
-        <button class="push ${selected?'on':''}" data-action="pick">${selected?'✓ Seçildi':'+ Karşılaştır'}</button></div></article>`;
+    const task=tasks[m.task]||m.task||'—';
+    return '<article data-id="'+esc(m.id)+'">'+avatar(org)+
+        '<div class="identity"><span>'+esc(org)+'</span><button class="name" data-action="detail">'+esc(name)+'</button>'+
+        (library && m.note?'<p>'+esc(m.note.slice(0,110))+'</p>':'')+'</div>'+
+        '<div class="metadata"><span>'+esc(task)+'</span><span>'+esc([params(m.b),m.license].filter(Boolean).join(' · ')||'—')+'</span></div>'+
+        '<div class="metric" title="İndirme">'+icon('download')+compact(m.downloads)+'</div>'+
+        '<div class="metric" title="Beğeni">'+icon('heart')+compact(m.likes)+'</div>'+
+        '<div class="tools"><button class="star" data-action="star" aria-label="Favorileri değiştir" title="Kaydet" aria-pressed="'+saved+'">'+icon('save')+'</button>'+
+        '<button data-action="pick" aria-label="Karşılaştırmaya ekle veya çıkar" title="Karşılaştır" aria-pressed="'+selected+'">'+icon(selected?'check':'plus')+'</button></div></article>';
 }
 function render(){
     const list=library?Object.values(me.saved):items;
-    $('title').textContent=library?'Koleksiyonum':'Model kataloğu';
+    $('title').textContent=library?'Koleksiyonum':'Modeller';
     $('count').textContent=Object.keys(me.saved).length;
     $('explore').classList.toggle('active',!library);
     $('library').classList.toggle('active',library);
@@ -66,9 +100,9 @@ function render(){
         const key=({trend:'rank',date:'date'})[$('sort').value]||$('sort').value;
         shown.sort((a,b)=>a[key]<b[key]?1:a[key]>b[key]?-1:0);
     }
-    $('source').textContent=shown.length+' model · '+(library?(shown.some(m=>m.demo)?'Örnek veri içerir':'Kayıtlı modeller'):source);
+    $('source').textContent=shown.length+' · '+(library?(shown.some(m=>m.demo)?'Örnek veri içerir':'Kayıtlı modeller'):source);
     $('grid').innerHTML=shown.map(card).join('')||`<div class="box empty">${library&&!list.length?'Bir modelin yıldızına dokunarak koleksiyonunu oluştur.':'Eşleşme bulunamadı. Filtreleri sıfırlamayı dene.'}</div>`;
-    showTray();
+    syncControls();showTray();
 }
 async function load(){
     const request=++seq;
@@ -87,9 +121,16 @@ function clearFilters(){
 }
 async function start(){
     $('task').innerHTML=options({'':'Tüm görevler',...tasks});
+    $('theme').innerHTML=icon('theme');
+    const symbols=['view','text','image','sound','vector','lang','scan','dots','text','sound','image'];
+    $('tasks').innerHTML=Object.entries({'':'Tümü',...tasks}).map(([v,label],i)=>'<button data-task="'+v+'">'+icon(symbols[i])+'<span>'+esc(label)+'</span></button>').join('');
+    $('tasks').onclick=e=>{
+        const button=e.target.closest('button');
+        if(button){$('task').value=button.dataset.task;syncControls();load()}
+    };
     const filters=JSON.parse(localStorage.filters||'{}');
     for(const k of controls)if(filters[k] && k!=='license')$(k).value=filters[k];
-    $('grid').classList.toggle('list',localStorage.view==='list');
+    $('grid').classList.toggle('list',localStorage.view!=='cards');
     me=await api('init');
     $('user').textContent=me.name||'Giriş yap';
     $('recent').innerHTML=me.recent.map(v=>`<option value="${esc(v)}"></option>`).join('');
@@ -102,7 +143,7 @@ async function start(){
 $('search').onsubmit=e=>{e.preventDefault();load()};
 for(const k of [...controls.slice(1),'folder'])$(k).onchange=load;
 $('reset').onclick=()=>{clearFilters();load()};
-$('view').onclick=()=>localStorage.view=$('grid').classList.toggle('list')?'list':'cards';
+$('view').onclick=()=>{localStorage.view=$('grid').classList.toggle('list')?'list':'cards';syncControls()};
 $('theme').onclick=()=>document.documentElement.dataset.theme=localStorage.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';
 $('close').onclick=()=>dialog.close();
 $('library').onclick=()=>{library=true;clearFilters();load()};

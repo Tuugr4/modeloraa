@@ -19,7 +19,7 @@ async function update(m,body,remove=false){
     dialog.close();render();notify(remove?'Koleksiyondan kaldırıldı':'Koleksiyona kaydedildi');
 }
 $('grid').onclick=e=>{
-    const action=e.target.dataset.action;
+    const action=e.target.closest('button')?.dataset.action;
     if(!action)return;
     const id=e.target.closest('article').dataset.id;
     const m=library?me.saved[id]:items.find(x=>x.id===id);
@@ -33,11 +33,11 @@ $('grid').onclick=e=>{
 function detail(m){
     const saved=me.saved[m.id]||{};
     const folders=new Set(Object.values(me.saved).map(x=>x.folder).filter(Boolean));
-    modal(`<div class="overline">${m.demo?'ÖRNEK VERİ':'HUGGING FACE'}</div><h2>${esc(m.id)}</h2>
+    modal(`${m.demo?'<p>Örnek veri</p>':''}<h2>${esc(m.id)}</h2>
         <p>${esc(tasks[m.task]||m.task)} · ${esc(m.lib)} · ${esc(m.license)} · ${params(m.b)||'Boyut bilinmiyor'}</p>
         <div class="row">↓ ${num(m.downloads)} indirme · ♡ ${num(m.likes)} beğeni · ${esc(m.date?.slice(0,10))}</div>
         <div class="actions"><a class="button" target="_blank" rel="noopener" href="https://huggingface.co/${esc(m.id)}">Model sayfası ↗</a>
-        <button id="toggle">Karşılaştırma seçimini değiştir</button></div>
+        <button id="toggle">${chosen.some(x=>x.id===m.id)?'Karşılaştırmadan çıkar':'Karşılaştırmaya ekle'}</button></div>
         <div class="meta">${m.tags.slice(0,10).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
         <div id="stats"></div>
         <h3>VRAM hesaplayıcı</h3>
