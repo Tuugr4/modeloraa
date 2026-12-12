@@ -4,11 +4,11 @@ const esc=v=>String(v??'—').replaceAll('&','&amp;').replaceAll('<','&lt;').rep
 const num=n=>n==null?'—':n.toLocaleString('tr-TR');
 const compact=n=>n==null?'—':new Intl.NumberFormat('tr',{notation:'compact',maximumFractionDigits:1}).format(n).replace(/\sB$/,' bin');
 const params=b=>b==null?'':b<1?num(Math.round(b*1000))+'M':num(+b.toFixed(2))+'B';
-const tasks={'text-generation':'Metin üretimi','text-to-image':'Görsel üretimi','automatic-speech-recognition':'Konuşmayı yazıya çevirme','feature-extraction':'Vektör çıkarma','translation':'Çeviri','image-classification':'Görsel sınıflandırma','fill-mask':'Boşluk doldurma','text-classification':'Metin sınıflandırma','audio-classification':'Ses sınıflandırma','image-to-text':'Görselden metne'};
+const tasks={'image-text-to-text':'Görsel ve metin','text-generation':'Metin üretimi','text-to-image':'Görsel üretimi','automatic-speech-recognition':'Konuşmayı yazıya çevirme','feature-extraction':'Vektör çıkarma','translation':'Çeviri','image-classification':'Görsel sınıflandırma','fill-mask':'Boşluk doldurma','text-classification':'Metin sınıflandırma','audio-classification':'Ses sınıflandırma','image-to-text':'Görselden metne'};
 const options=(map)=>Object.entries(map).map(([k,v])=>`<option value="${esc(k)}">${esc(v)}</option>`).join('');
 const controls=['q','task','lib','lang','sort','format','size','license'];
 const url=new URLSearchParams(location.search),demo=url.get('demo')==='1';
-let me,items=[],source='',library=false,chosen=JSON.parse(localStorage.selection||'[]'),seq=0;
+let me,items=[],source='',library=false,chosen=JSON.parse(localStorage.selection||'[]').filter(x=>!!x.demo===demo),seq=0;
 let timer;
 function notify(text){
     const box=$('toast');
@@ -21,16 +21,19 @@ async function api(action,query={},body){
     const response=await fetch('api.php?'+new URLSearchParams({action,...query}),body?{
         method:'POST',headers:{'Content-Type':'application/json','X-Token':me.token},body:JSON.stringify(body)
     }:{});
-    const value=await response.json();
+    const raw=await response.text();
+    if(raw.trim().startsWith('<'))throw Error('Sunucu yanıtı okunamadı.');
+    const value=JSON.parse(raw);
     if(!response.ok) throw Error(value.error);
     if(action==='models' && value.retry){
         try{
             const endpoint=new URL(value.retry);
             if(endpoint.origin!=='https://huggingface.co'||endpoint.pathname!=='/api/models')throw Error();
             const res=await fetch(endpoint,{credentials:'omit',signal:AbortSignal.timeout(9000)});
-            if(!res.ok)throw Error();
-            return await api('browser',{}, {rows:await res.json()});
-        }catch{
+            if(!res.ok)throw Error('HTTP '+res.status);
+            const rows=await res.json();
+            return await api('browser',{}, {rows:rows.map(m=>({...m,tags:m.tags?.slice(0,60),safetensors:{total:m.safetensors?.total}}))});
+        }catch(error){
             value.offline=true;
         }
     }
@@ -137,7 +140,7 @@ function clearFilters(){
 async function start(){
     $('task').innerHTML=options({'':'Tüm görevler',...tasks});
     $('theme').innerHTML=icon('theme');
-    const symbols=['view','text','image','sound','vector','lang','scan','dots','text','sound','image'];
+    const symbols=['view','image','text','image','sound','vector','lang','scan','dots','text','sound','image'];
     $('tasks').innerHTML=Object.entries({'':'Tümü',...tasks}).map(([v,label],i)=>'<button data-task="'+v+'">'+icon(symbols[i])+'<span>'+esc(label)+'</span></button>').join('');
     $('tasks').onclick=e=>{
         const button=e.target.closest('button');
