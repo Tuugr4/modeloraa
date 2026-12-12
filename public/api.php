@@ -1,0 +1,72 @@
+<?php
+declare(strict_types=1);
+ini_set('display_errors','0');
+date_default_timezone_set('Europe/Istanbul');
+session_start(['cookie_httponly'=>true,'cookie_samesite'=>'Strict','use_strict_mode'=>true]);
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store');
+try {
+    require '../app/store.php';
+    require '../app/hub.php';
+    $_SESSION['token']??=bin2hex(random_bytes(24));
+    if (!preg_match('/^[a-f0-9]{48}$/D',$_COOKIE['guest']??'')) {
+        $_COOKIE['guest']=bin2hex(random_bytes(24));
+        setcookie('guest',$_COOKIE['guest'],['expires'=>time()+31536000,'httponly'=>true,'samesite'=>'Strict']);
+    }
+    $action=$_GET['action']??'init';
+    $owner=isset($_SESSION['uid'])?'u'.$_SESSION['uid']:$_COOKIE['guest'];
+    $id=$_GET['id']??'';
+    if (!in_array($action,['init','models','stats'],true)) {
+        checkInput($_SERVER['REQUEST_METHOD']==='POST' && hash_equals($_SESSION['token'],$_SERVER['HTTP_X_TOKEN']??''),'Sayfayı yenileyip tekrar dene.');
+        $data=json_decode(file_get_contents('php://input'),true);
+        checkInput(is_array($data));
+    }
+    $result=[];
+    switch ($action) {
+        case 'models':
+            $result=models($_GET,($_GET['demo']??'')==='1');
+            foreach ($result['items'] as $item) $_SESSION['seen'][$item['id']]=$item;
+            $_SESSION['seen']=array_slice($_SESSION['seen']??[],-300,null,true);
+            if (trim($_GET['q']??'')!=='') sql('INSERT OR REPLACE INTO history VALUES (?,?,?)',[$owner,$_GET['q'],time()]);
+            break;
+        case 'stats':
+            checkInput(validId($id));
+            $result=sql('SELECT * FROM stats WHERE model=? ORDER BY day DESC LIMIT 30',[$id])->fetchAll(PDO::FETCH_ASSOC);
+            break;
+        case 'login': case 'register':
+            account($action,trim($data['name']),$data['password']);
+            break;
+        case 'logout':
+            $_SESSION=[];
+            session_regenerate_id(true);
+            break;
+        case 'save': case 'remove':
+            checkInput(validId($id));
+            $result=collection($owner,function($items) use($id,$action,$data) {
+                if ($action==='remove') unset($items[$id]);
+                else {
+                    $item=$_SESSION['seen'][$id]??$items[$id]??null;
+                    checkInput((bool)$item,'Modeli tekrar ara.');
+                    foreach (['note'=>4000,'folder'=>100,'labels'=>200] as $field=>$max) {
+                        $v=$data[$field]??$items[$id][$field]??'';
+                        checkInput(is_string($v) && strlen($v)<=$max,'Metin çok uzun.');
+                        $item[$field]=trim($v);
+                    }
+                    $item['rating']=(int)($data['rating']??$items[$id]['rating']??0);
+                    checkInput($item['rating']>=0 && $item['rating']<=5);
+                    $items[$id]=$item;
+                }
+                return $items;
+            });
+            break;
+        case 'init':
+            $result=['token'=>$_SESSION['token'],'name'=>$_SESSION['name']??null,'saved'=>collection($owner),
+                'recent'=>sql('SELECT query FROM history WHERE owner=? ORDER BY stamp DESC LIMIT 6',[$owner])->fetchAll(PDO::FETCH_COLUMN)];
+            break;
+        default: checkInput(false);
+    }
+    echo json_encode($result,JSON_THROW_ON_ERROR);
+} catch (Throwable $e) {
+    http_response_code($e instanceof InvalidArgumentException?400:500);
+    echo json_encode(['error'=>$e instanceof InvalidArgumentException?$e->getMessage():'İşlem tamamlanamadı.']);
+}
