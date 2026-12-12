@@ -4,7 +4,9 @@
 <title>Modelora — HF Model Rehberi</title>
 <link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
 <script>document.documentElement.dataset.theme=localStorage.theme||'light'</script>
-<script defer src="app.js"></script></head>
+<script defer src="app.js"></script>
+<script defer src="details.js"></script>
+<script defer src="compare.js"></script></head>
 <body>
 <header><nav>
 <a class="brand" href="./"><img src="mark.svg" width="35" alt="">Modelora</a>
