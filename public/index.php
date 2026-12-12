@@ -7,8 +7,8 @@
 <script defer src="app.js"></script>
 <script defer src="details.js"></script>
 <script defer src="profiles.js"></script>
-<script defer src="compare.js"></script></head>
-<body class="<?= count(array_intersect(['author','models','compare','model','library','q'],array_keys($_GET)))?'catalog':'home' ?>">
+<link rel="stylesheet" href="hub.css"><script defer src="hub.js"></script><script defer src="compare.js"></script></head>
+<body class="<?= count(array_intersect(['dataset','author','models','compare','model','library','q'],array_keys($_GET)))?'catalog':'home' ?>">
 <header><nav>
 <a class="brand" href="?<?= isset($_GET['demo'])?'demo=1':'' ?>"><img src="mark.svg?v=2" width="36" alt="">modelora</a>
 <div class="tabs"><button id="explore" class="active">Modeller</button><button id="library">Koleksiyonum <small id="count">0</small></button><button id="compare">Karşılaştır</button></div>
@@ -27,6 +27,8 @@
 </section>
 <section id="publisher" hidden></section>
 <section id="modelPage" hidden></section>
+<div id="sections" hidden></div>
+<section id="resources" hidden></section>
 <main>
 <section class="sidebar">
 <div class="railhead"><strong>Görev</strong><button id="reset">Sıfırla</button></div>
@@ -51,7 +53,7 @@
 <select id="sort" aria-label="Sıralama"><option value="trend">Trendler</option><option value="downloads">En çok indirilen</option><option value="likes">En beğenilen</option><option value="date">Son güncellenen</option></select>
 
 <button id="view" aria-label="Görünümü değiştir"></button></div>
-<div id="grid" aria-live="polite"></div>
+<div id="grid" aria-live="polite"></div><div id="pages" class="pager"></div>
 </section>
 </main>
 <aside hidden id="tray"></aside>

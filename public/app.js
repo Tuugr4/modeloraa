@@ -34,7 +34,8 @@ async function api(action,query={},body){
             if(!res.ok)throw Error('HTTP '+res.status);
             const payload=await res.json();
             const rows=Array.isArray(payload)?payload:[payload];
-            return await api('browser',{}, {rows:rows.map(m=>({...m,tags:m.tags?.slice(0,120),safetensors:{total:m.safetensors?.total}}))});
+            const page=await api('browser',{}, {rows:rows.map(m=>({...m,tags:m.tags?.slice(0,120),safetensors:{total:m.safetensors?.total}}))});
+            page.next=nextCursor(res);return page;
         }catch(error){
             value.offline=true;
         }
@@ -117,19 +118,30 @@ function render(){
         const key=({trend:'rank',date:'date'})[$('sort').value]||$('sort').value;
         shown.sort((a,b)=>a[key]<b[key]?1:a[key]>b[key]?-1:0);
     }
-    $('source').textContent=(home?'':shown.length+' · ')+(library?(shown.some(m=>m.demo)?'Örnek veri içerir':'Kayıtlı modeller'):source);
+    $('source').textContent=(home||!library?'':shown.length+' · ')+(library?(shown.some(m=>m.demo)?'Örnek veri içerir':'Kayıtlı modeller'):source);
     $('grid').innerHTML=(home?shown.slice(0,6):shown).map(card).join('')||`<div class="box empty">${library&&!list.length?'Kaydettiğin modeller burada görünür.':'Eşleşme bulunamadı. Filtreleri sıfırlamayı dene.'}</div>`;
     syncControls();showTray();
 }
-async function load(){
+let cursors=[''],pageIndex=0;
+async function load(move=0){
+    if(typeof move!=='number')move=0;
+    const target=move?pageIndex+move:0;
+    const cursor=move?cursors[target]:'';
+    $('pages').innerHTML='';
     const request=++seq;
     if(library)return render();
     const filters=Object.fromEntries(controls.map(k=>[k,$(k).value]));
     if(!home&&!authorPage&&!url.has('model')&&!url.has('compare'))localStorage.filters=JSON.stringify(filters);
     $('grid').innerHTML='<div class="box empty">Modeller yükleniyor…</div>';
-    const result=await api('models',{...filters,demo:+demo,author:authorPage||''});
+    const result=await api('models',{...filters,cursor,demo:+demo,author:authorPage||''});
     if(request!==seq)return;
+    if(!move)cursors=[''];
+    pageIndex=target;
+    if(result.next)cursors[target+1]=result.next;
     items=result.items;source=result.source;
+    if(!home&&!demo){
+        pager($('pages'),target,result.next,dir=>{load(dir);$('search').scrollIntoView({block:'start'})});
+    }
     render();
     if(result.offline){
         $('grid').innerHTML='<div class="empty">Hugging Face bağlantısı kurulamadı.<br><button id="retry">Tekrar dene</button> <a class="button" href="?demo=1&models">Demo verilerini aç</a></div>';
@@ -158,7 +170,11 @@ async function start(){
     $('user').textContent=me.name||'Giriş yap';
     $('recent').innerHTML=me.recent.map(v=>`<option value="${esc(v)}"></option>`).join('');
     if(url.has('model'))return modelPage(url.get('model'));
-    if(authorPage)publisherPage(authorPage);
+    if(url.has('dataset'))return datasetPage(url.get('dataset'));
+    if(authorPage){
+        publisherPage(authorPage);
+        if(profileTabs())return;
+    }
     await load();
     if(!home && filters.license && [...$('license').options].some(o=>o.value===filters.license)){
         $('license').value=filters.license;localStorage.filters=JSON.stringify(filters);render();
@@ -175,7 +191,7 @@ $('close').onclick=()=>dialog.close();
 $('library').onclick=()=>goTo({library:1});
 $('explore').onclick=$('all').onclick=()=>goTo({models:1});
 document.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='k'&&!dialog.open){e.preventDefault();$(home?'query':'q').focus()}};
-$('help').onclick=()=>modal(`<h2>Model rehberi</h2><p>Görev, modelin ne yaptığını gösterir. Kütüphane, onu kullanmak için gereken yazılım aracıdır. Lisans için modelin kaynak sayfasını incele.</p><p>M milyon, B milyar parametre demektir. Daha fazla parametre veya indirme daha yüksek kaliteyi garanti etmez.</p><p>Arama en fazla 48 sonuç getirir. Boyut ve lisans bu grup içinde süzülür. Eksik alanlar çizgiyle gösterilir. Demo istatistikleri ve etiketleri örnek amaçlıdır.</p>`);
+$('help').onclick=()=>modal(`<h2>Model rehberi</h2><p>Görev, modelin ne yaptığını gösterir. Kütüphane, onu kullanmak için gereken yazılım aracıdır. Lisans için modelin kaynak sayfasını incele.</p><p>M milyon, B milyar parametre demektir. Daha fazla parametre veya indirme daha yüksek kaliteyi garanti etmez.</p><p>Boyut ve lisans filtreleri açık sayfadaki modellere uygulanır. Eksik alanlar çizgiyle gösterilir. Demo istatistikleri ve etiketleri örnek amaçlıdır.</p>`);
 
 function goTo(query){
     if(demo)query.demo=1;
