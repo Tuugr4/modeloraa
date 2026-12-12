@@ -22,7 +22,8 @@ function compare(){
 function navigateComparison(ids,example=false){
     location.search=new URLSearchParams({compare:ids.join(','),...(example?{demo:1}:{})});
 }
-function technical(){    const rows=[
+function technical(){
+    const rows=[
         ['Görev',m=>tasks[m.task]||m.task],['Kütüphane',m=>m.lib],['Lisans',m=>m.license],
         ['Parametre',m=>params(m.b)||'—'],['İndirme',m=>m.downloads,true],['Beğeni',m=>m.likes,true],
         ['Türkçe etiketi',m=>m.tags.includes('tr')?'Var':'Belirtilmemiş'],

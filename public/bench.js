@@ -50,7 +50,7 @@ function evalRows(id,results){
         const task=ds.task_id||'default';
         const name=ds.id.split('/').pop()+(task!=='default'?' · '+task:'');
         const origin=r.pullRequest?'Topluluk':'Depo';
-        const key=JSON.stringify([ds.id,task,ds.revision||'',d.notes||'',d.source?.name||'',origin]);
+        const key=JSON.stringify([ds.id,task,ds.revision||'']);
         const source=/^https:\/\//i.test(d.source?.url)?d.source.url:hf+'/'+id+(r.pullRequest?'/discussions/'+encodeURIComponent(r.pullRequest):'/blob/main/'+r.filename);
         out.push({key,name,category:categoryOf(name),group:'Hugging Face · raporlanan değerler',score:d.value,
             badge:r.verified?'HF doğruladı':origin+' · doğrulanmadı',source,
@@ -72,11 +72,12 @@ function matrix(results){
     const rows=new Map();
     results.forEach(({scores},index)=>{
         for(const score of scores){
-            let key=score.key,i=0;
-            while(rows.get(key)?.values[index])key=score.key+'#'+(++i);
+            const key=score.key;
             if(!rows.has(key))rows.set(key,{...score,values:Array(results.length).fill(null)});
-            rows.get(key).values[index]=score;
+            const cell=rows.get(key).values[index];
+            if(cell)cell.more.push(score);
+            else rows.get(key).values[index]={...score,more:[]};
         }
     });
-    return Array.from(rows.values()).map(row=>({...row,common:row.values.every(Boolean)&&!row.key.includes('#')&&!rows.has(row.key+'#1')}));
+    return Array.from(rows.values()).map(row=>({...row,common:row.values.every(Boolean)}));
 }

@@ -25,8 +25,11 @@ async function openShared(){
     <details id="change" ${ids.length<2?'open':''}><summary>Modelleri değiştir</summary>${modelPicker(ids)}</details>
     <div id="dashboard" aria-live="polite"></div>`;
     wirePicker();
-    $('sample').onclick=()=>navigateComparison(metaIds);
+    $('sample').textContent='Hazır karşılaştırmalar';
+    $('sample').hidden=ids.length<2;
+    $('sample').onclick=()=>navigateComparison([]);
     $('share').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);notify('Bağlantı kopyalandı')}catch{prompt('Bağlantı',location.href)}};
+    $('share').hidden=ids.length<2;
     const panel=$('dashboard');
     if(ids.length<2){
         panel.innerHTML='<h2>Hazır karşılaştırmalar</h2><div id="samples"></div>';
@@ -65,6 +68,7 @@ function displayScores(results){
     <p id="scope"></p><div id="measures"></div>`;
     function redraw(){
         const filtered=all.filter(r=>(!$('area').value||r.category===$('area').value)&&(!$('common').classList.contains('on')||r.common));
+        $('common').textContent='Ortak testler ('+all.filter(r=>r.common&&(!$('area').value||r.category===$('area').value)).length+')';
         const common=filtered.filter(r=>r.common&&r.comparable);
         const suite=common.some(x=>x.group.startsWith('Meta'))?'Meta · Llama 3.2':'Open LLM Leaderboard v2';
         const rated=common.filter(r=>r.group===suite);
@@ -76,10 +80,10 @@ function displayScores(results){
         $('scope').textContent=demo?'Demo modunda benchmark hesaplanmaz.':rated.length?
             suite+' · '+rated.length+' ortak testin eşit ağırlıklı ortalaması. Alan filtresi ortalamayı değiştirir.':
             'Aynı protokolle ölçülmüş ortak bir seri bulunamadı. Puanlar kendi ölçeklerinde gösteriliyor.';
-        const groups=[...new Set(filtered.map(x=>x.group))];
+        const groups=[...new Set(filtered.map(x=>x.group))].sort((a,b)=>Number(b===suite)-Number(a===suite)||Number(a.startsWith('Hugging'))-Number(b.startsWith('Hugging')));
         $('measures').innerHTML=groups.map(g=>{
             const rows=filtered.filter(x=>x.group===g).sort((a,b)=>Number(b.common)-Number(a.common)||a.category.localeCompare(b.category,'tr'));
-            return `<h3>${g}</h3>${rows[0].comparable?'':'<p>Görev, sürüm ve notlar eşleştirilir. Ölçek ve test koşulları farklı olabilir. Bu sonuçlar ortalamaya girmez.</p>'}
+            return `<h3>${g}</h3>${rows[0].comparable?'':'<p>Aynı veri seti, görev ve belirtilen sürüm bir satırda gösterilir. Ölçek ve koşullar değişebildiği için bu sonuçlar sıralanmaz. Kaynak için puanın altını aç.</p>'}
             <div class="scrollTable"><table class="scoreTable"><thead><tr><th>Test</th>${chosen.map((m,i)=>`<th style="--team:var(--c${i})">${esc(m.id.split('/').pop())}</th>`).join('')}</tr></thead>
             <tbody>${rows.map(scoreRow).join('')}</tbody></table></div>`;
         }).join('')||'<p class="empty">Bu seçim için sonuç yok. Farklı bir alan veya model seçebilirsin.</p>';
@@ -93,6 +97,7 @@ function scoreRow(row){
     const highlight=row.comparable&&row.common&&row.values.some(x=>x.score<best);
     return `<tr><th>${esc(row.name)}<span>${esc(row.category)}</span></th>${row.values.map((v,i)=>{
         if(!v)return '<td aria-label="Veri yok">—</td>';
+        if(!row.comparable)return '<td>'+[v,...v.more].map(item=>`<div class="reported"><strong>${scoreText(item.score)}</strong><details><summary>${esc(item.badge)}</summary><p>${esc(item.notes)}</p><a href="${esc(item.source)}" target="_blank" rel="noopener noreferrer">Kaynak ↗</a></details></div>`).join('')+'</td>';
         return `<td style="--team:var(--c${i})"><strong>${scoreText(v.score)}</strong>${highlight&&v.score===best?'<b>En yüksek</b>':''}
         ${v.comparable?`<div class="scale"><i style="width:${v.score}%"></i></div>`:''}
         <details><summary>${esc(v.badge)}</summary><p>${esc(v.notes)}</p><a href="${esc(v.source)}" target="_blank" rel="noopener noreferrer">Kaynak ↗</a></details></td>`;

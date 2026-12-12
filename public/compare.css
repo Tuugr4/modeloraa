@@ -53,3 +53,5 @@ body:has(#arena:not([hidden])) #arena{display:block!important;width:100%;color:b
 #arena .scrollTable{overflow:visible}
 #arena tr{break-inside:avoid}
 }
+
+.reported+.reported{margin-top:12px;border-top:1px solid var(--edge);padding-top:10px}
