@@ -32,8 +32,8 @@ function profileTabs(){
 }
 function resourceRow(type,id,description='',extra=''){
     const target=type==='model'?'?model='+encodeURIComponent(id):type==='dataset'?'?dataset='+encodeURIComponent(id):
-        type==='collection'?'?'+new URLSearchParams({author:authorPage,tab:'collections',collection:id}):hf+'/spaces/'+encodeURI(id);
-    const label={model:'Model',dataset:'Veri seti',collection:'Koleksiyon',space:'Space'}[type]||type;
+        type==='paper'?hf+'/papers/'+encodeURIComponent(id):type==='collection'?'?'+new URLSearchParams({author:authorPage,tab:'collections',collection:id}):hf+'/spaces/'+encodeURI(id);
+    const label={model:'Model',dataset:'Veri seti',collection:'Koleksiyon',space:'Space',paper:'Makale'}[type]||type;
     return `<a class="resourceRow" href="${esc(target)}">${avatar(id)}<div><span>${esc(label)}</span><strong>${esc(description||id)}</strong></div><small>${esc(extra)}</small><b>↗</b></a>`;
 }
 async function resourceList(type,index=0,cursors=['']){
@@ -45,7 +45,7 @@ async function resourceList(type,index=0,cursors=['']){
         const res=await hubGet('/api/'+type+'?'+query);
         const rows=await res.json();
         panel.innerHTML=rows.map(row=>sets?resourceRow('dataset',row.id,'','↓ '+num(row.downloads)+'  ·  ♡ '+num(row.likes)):
-            resourceRow('collection',row.slug,row.title,row.items?.length!=null?row.items.length+' öğe':row.description||'')).join('')||
+            resourceRow('collection',row.slug,row.title,row.description||'')).join('')||
             '<p>Bu profilde herkese açık '+(sets?'veri seti':'koleksiyon')+' bulunamadı.</p>';
         const pages=document.createElement('div');
         panel.append(pages);pages.className='pager';

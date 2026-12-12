@@ -53,3 +53,9 @@
 .resourceRow div{max-width:calc(100% - 60px)}
 .resourceRow small{max-width:90%;margin-left:54px}
 }
+
+.markdown blockquote{margin:0;padding:6px 14px;border-left:3px solid var(--hot);background:var(--wash);font-size:14px}
+#publisher.pending{min-height:243px}
+#publisher .banner .profile{min-height:86px}
+#publisher .banner h1{line-height:1.25}
+@media(max-width:620px){#publisher.pending{min-height:345px}}

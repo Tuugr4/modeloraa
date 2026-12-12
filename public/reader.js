@@ -1,7 +1,7 @@
 function memoryPanel(m){
     const panel=$('memory');
     panel.innerHTML=`<div class="memtop"><h3>VRAM</h3><span>Model ağırlıkları</span></div>
-        <div class="fields"><label>Parametre sayısı<div><input id="billions" type="number" step="any" min="0" placeholder="Örn. 7" value="${esc(m.b??'')}">milyar</div></label>
+        <div class="fields"><label>Parametre sayısı<div><input id="billions" type="number" step="any" min="0" placeholder="Örn. 7" value="${esc(m.b==null?'':+m.b.toPrecision(5))}">milyar</div></label>
         <label>GPU belleği<div><input type="number" id="vram" min="1" step="any" value="${Number(localStorage.vram)||8}">GB</div></label></div>
         <div id="bars" aria-live="polite"></div>
         <p>KV önbelleği, çalışma alanı ve kuantizasyon ek yükü hariçtir.</p>`;
@@ -50,6 +50,11 @@ function markdown(raw,path){
         if(/^\s*\x60{3}/.test(line)){code=code?null:element('code',element('pre'));continue}
         if(code){code.append(line+'\n');continue}
         let text=line.replace(/<[^>]+>/g,'').trim();
+        if(text.startsWith('>')){
+            const note=text.slice(1).trim();
+            if(note && !/^\[![A-Za-z]+\]$/.test(note))inline(element('blockquote'),note);
+            continue;
+        }
         if(!text||text==='---'){table=list=null;continue}
         if(text.startsWith('|')&&text.endsWith('|')){
             if(/^[\s|:-]+$/.test(text))continue;
@@ -80,7 +85,7 @@ async function readme(path){
         area.lastChild.replaceWith(doc);
         const toggle=document.createElement('button');toggle.textContent='Ham metin';
         const plain=document.createElement('pre');plain.textContent=raw;
-        area.firstChild.prepend(toggle);
+        area.firstChild.querySelector('a').before(toggle);
         toggle.onclick=()=>{
             const showing=doc.isConnected;
             area.lastChild.replaceWith(showing?plain:doc);

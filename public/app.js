@@ -190,7 +190,7 @@ $('theme').onclick=()=>document.documentElement.dataset.theme=localStorage.theme
 $('close').onclick=()=>dialog.close();
 $('library').onclick=()=>goTo({library:1});
 $('explore').onclick=$('all').onclick=()=>goTo({models:1});
-document.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='k'&&!dialog.open){e.preventDefault();$(home?'query':'q').focus()}};
+document.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='k'&&!dialog.open){e.preventDefault();if(!home&&document.querySelector('main').hidden)goTo({models:1});else $(home?'query':'q').focus()}};
 $('help').onclick=()=>modal(`<h2>Model rehberi</h2><p>Görev, modelin ne yaptığını gösterir. Kütüphane, onu kullanmak için gereken yazılım aracıdır. Lisans için modelin kaynak sayfasını incele.</p><p>M milyon, B milyar parametre demektir. Daha fazla parametre veya indirme daha yüksek kaliteyi garanti etmez.</p><p>Boyut ve lisans filtreleri açık sayfadaki modellere uygulanır. Eksik alanlar çizgiyle gösterilir. Demo istatistikleri ve etiketleri örnek amaçlıdır.</p>`);
 
 function goTo(query){

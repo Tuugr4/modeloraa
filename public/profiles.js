@@ -74,6 +74,7 @@ async function publisherPage(name){
         }
     }
     display();
+    if(!demo)container.classList.add('pending');
     if(demo||!/^[-\w.]+$/.test(name)||name.includes('..'))return;
     for(const [path,kind] of [['organizations','Kuruluş'],['users','Kişi']]){
         try{
@@ -81,8 +82,10 @@ async function publisherPage(name){
             if(!response.ok)continue;
             const info=await response.json();
             if(!info.name&&!info.fullname&&!info.fullName&&!info.user)continue;
+            container.classList.remove('pending');
             display(info,kind);
             return;
         }catch{}
     }
+    container.classList.remove('pending');
 }
