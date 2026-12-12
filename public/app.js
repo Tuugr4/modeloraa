@@ -29,11 +29,12 @@ async function api(action,query={},body){
     if(action==='models' && value.retry){
         try{
             const endpoint=new URL(value.retry);
-            if(endpoint.origin!=='https://huggingface.co'||endpoint.pathname!=='/api/models')throw Error();
+            if(endpoint.origin!=='https://huggingface.co'||endpoint.pathname!=='/api/models' && endpoint.pathname!=='/api/models/'+query.exact)throw Error();
             const res=await fetch(endpoint,{credentials:'omit',signal:AbortSignal.timeout(9000)});
             if(!res.ok)throw Error('HTTP '+res.status);
-            const rows=await res.json();
-            return await api('browser',{}, {rows:rows.map(m=>({...m,tags:m.tags?.slice(0,60),safetensors:{total:m.safetensors?.total}}))});
+            const payload=await res.json();
+            const rows=Array.isArray(payload)?payload:[payload];
+            return await api('browser',{}, {rows:rows.map(m=>({...m,tags:m.tags?.slice(0,120),safetensors:{total:m.safetensors?.total}}))});
         }catch(error){
             value.offline=true;
         }
@@ -85,7 +86,7 @@ function card(m){
     const saved=!!me.saved[m.id],selected=chosen.some(x=>x.id===m.id);
     const task=tasks[m.task]||m.task||'—';
     return '<article data-id="'+esc(m.id)+'">'+avatar(m.id)+
-        '<div class="identity"><span>'+esc(org)+'</span><button class="name" data-action="detail">'+esc(name)+'</button>'+
+        '<div class="identity">'+publisherLink(m)+'<a class="name" href="'+modelHref(m)+'">'+esc(name)+'</a>'+
         (library && m.note?'<p>'+esc(m.note.slice(0,110))+'</p>':'')+'</div>'+
         '<div class="metadata"><span>'+esc(task)+'</span><span>'+esc([params(m.b),m.license].filter(Boolean).join(' · ')||'—')+'</span></div>'+
         '<div class="metric" title="İndirme">'+icon('download')+compact(m.downloads)+'</div>'+
@@ -94,8 +95,9 @@ function card(m){
         '<button data-action="pick" aria-label="Karşılaştırmaya ekle veya çıkar" title="Karşılaştır" aria-pressed="'+selected+'">'+icon(selected?'check':'plus')+'</button></div></article>';
 }
 function render(){
+    if(url.has('model')){showTray();syncProfile();return}
     const list=library?Object.values(me.saved):items;
-    $('title').textContent=home?'Trendler':library?'Koleksiyonum':'Modeller';
+    $('title').textContent=authorPage?'Yayımlanan modeller':home?'Trendler':library?'Koleksiyonum':'Modeller';
     $('count').textContent=Object.keys(me.saved).length;
     $('explore').classList.toggle('active',!library&&!home);
     $('library').classList.toggle('active',library);
@@ -123,9 +125,9 @@ async function load(){
     const request=++seq;
     if(library)return render();
     const filters=Object.fromEntries(controls.map(k=>[k,$(k).value]));
-    if(!home&&!url.has('model')&&!url.has('compare'))localStorage.filters=JSON.stringify(filters);
+    if(!home&&!authorPage&&!url.has('model')&&!url.has('compare'))localStorage.filters=JSON.stringify(filters);
     $('grid').innerHTML='<div class="box empty">Modeller yükleniyor…</div>';
-    const result=await api('models',{...filters,demo:+demo});
+    const result=await api('models',{...filters,demo:+demo,author:authorPage||''});
     if(request!==seq)return;
     items=result.items;source=result.source;
     render();
@@ -147,7 +149,7 @@ async function start(){
         const button=e.target.closest('button');
         if(button){$('task').value=button.dataset.task;syncControls();load()}
     };
-    const filters=home||url.has('model')||url.has('library')||url.has('compare')?{}:url.has('q')?{q:url.get('q')}:JSON.parse(localStorage.filters||'{}');
+    const filters=home||authorPage||url.has('model')||url.has('library')||url.has('compare')?{}:url.has('q')?{q:url.get('q')}:JSON.parse(localStorage.filters||'{}');
     if(url.has('library'))library=true;
     if(url.has('model'))filters.q=url.get('model');
     for(const k of controls)if(filters[k] && k!=='license')$(k).value=filters[k];
@@ -155,15 +157,14 @@ async function start(){
     me=await api('init');
     $('user').textContent=me.name||'Giriş yap';
     $('recent').innerHTML=me.recent.map(v=>`<option value="${esc(v)}"></option>`).join('');
+    if(url.has('model'))return modelPage(url.get('model'));
+    if(authorPage)publisherPage(authorPage);
     await load();
     if(!home && filters.license && [...$('license').options].some(o=>o.value===filters.license)){
         $('license').value=filters.license;localStorage.filters=JSON.stringify(filters);render();
     }
     if(url.has('compare'))await openShared();
-    if(url.has('model')){
-        const m=items.find(x=>x.id===url.get('model'))||me.saved[url.get('model')];
-        if(m)detail(m);else notify('Model bulunamadı.');
-    }
+
 }
 $('search').onsubmit=e=>{e.preventDefault();load()};
 for(const k of [...controls.slice(1),'folder'])$(k).onchange=load;

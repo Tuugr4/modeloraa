@@ -3,11 +3,12 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Modelora</title>
 <link rel="icon" href="mark.svg?v=2"><link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="identity.css"><script defer src="identity.js"></script><script>document.documentElement.dataset.theme=localStorage.theme||'dark'</script>
+<link rel="stylesheet" href="identity.css"><link rel="stylesheet" href="profiles.css"><script defer src="identity.js"></script><script>document.documentElement.dataset.theme=localStorage.theme||'dark'</script>
 <script defer src="app.js"></script>
 <script defer src="details.js"></script>
+<script defer src="profiles.js"></script>
 <script defer src="compare.js"></script></head>
-<body class="<?= count(array_intersect(['models','compare','model','library','q'],array_keys($_GET)))?'catalog':'home' ?>">
+<body class="<?= count(array_intersect(['author','models','compare','model','library','q'],array_keys($_GET)))?'catalog':'home' ?>">
 <header><nav>
 <a class="brand" href="?<?= isset($_GET['demo'])?'demo=1':'' ?>"><img src="mark.svg?v=2" width="36" alt="">modelora</a>
 <div class="tabs"><button id="explore" class="active">Modeller</button><button id="library">Koleksiyonum <small id="count">0</small></button><button id="compare">Karşılaştır</button></div>
@@ -24,6 +25,8 @@
 <canvas id="emblem" width="1080" height="860" aria-hidden="true"></canvas>
 </div>
 </section>
+<section id="publisher" hidden></section>
+<section id="modelPage" hidden></section>
 <main>
 <section class="sidebar">
 <div class="railhead"><strong>Görev</strong><button id="reset">Sıfırla</button></div>
