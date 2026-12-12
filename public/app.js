@@ -162,7 +162,7 @@ async function start(){
         if(button){$('task').value=button.dataset.task;syncControls();load()}
     };
     const filters=home||authorPage||url.has('model')||url.has('library')||url.has('compare')?{}:url.has('q')?{q:url.get('q')}:JSON.parse(localStorage.filters||'{}');
-    if(url.has('library'))library=true;
+    if(url.has('library')){library=true;$('title').parentElement.insertAdjacentHTML('afterend','<a class="dsSaved" href="?datasets=saved">Kayıtlı veri setlerim ↗</a>')}
     if(url.has('model'))filters.q=url.get('model');
     for(const k of controls)if(filters[k] && k!=='license')$(k).value=filters[k];
     $('grid').classList.toggle('list',home||localStorage.view!=='cards');
@@ -171,7 +171,7 @@ async function start(){
     $('recent').innerHTML=me.recent.map(v=>`<option value="${esc(v)}"></option>`).join('');
     if(url.has('compare'))return openShared();
     if(url.has('model'))return modelPage(url.get('model'));
-    if(url.has('dataset'))return datasetPage(url.get('dataset'));
+    if(url.has('dataset')||url.has('datasets'))return dataApp();
     if(authorPage){
         publisherPage(authorPage);
         if(profileTabs())return;
@@ -191,7 +191,7 @@ $('theme').onclick=()=>document.documentElement.dataset.theme=localStorage.theme
 $('close').onclick=()=>dialog.close();
 $('library').onclick=()=>goTo({library:1});
 $('explore').onclick=$('all').onclick=()=>goTo({models:1});
-document.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='k'&&!dialog.open){e.preventDefault();if(!home&&document.querySelector('main').hidden)goTo({models:1});else $(home?'query':'q').focus()}};
+document.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='k'&&!dialog.open){e.preventDefault();if($('dsQuery'))$('dsQuery').focus();else if(!home&&document.querySelector('main').hidden)goTo({models:1});else $(home?'query':'q').focus()}};
 $('help').onclick=()=>modal(`<h2>Model rehberi</h2><p>Görev, modelin ne yaptığını gösterir. Kütüphane, onu kullanmak için gereken yazılım aracıdır. Lisans için modelin kaynak sayfasını incele.</p><p>M milyon, B milyar parametre demektir. Daha fazla parametre veya indirme daha yüksek kaliteyi garanti etmez.</p><p>Boyut ve lisans filtreleri açık sayfadaki modellere uygulanır. Eksik alanlar çizgiyle gösterilir. Demo istatistikleri ve etiketleri örnek amaçlıdır.</p>`);
 
 function goTo(query){

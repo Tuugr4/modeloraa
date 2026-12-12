@@ -76,8 +76,21 @@ try {
                 return $items;
             });
             break;
+        case 'datasetSave': case 'datasetRemove':
+            checkInput(validId($id));
+            $result=collection('datasets:'.$owner,function($items) use($action,$id,$data){
+                if ($action==='datasetRemove') {
+                    unset($items[$id]);
+                } else {
+                    $note=$data['note']??$items[$id]['note']??'';
+                    checkInput(is_string($note) && strlen($note)<=4000,'Not çok uzun.');
+                    $items[$id]=['id'=>$id,'note'=>trim($note),'date'=>date(DATE_ATOM)];
+                }
+                return $items;
+            });
+            break;
         case 'init':
-            $result=['token'=>$_SESSION['token'],'name'=>$_SESSION['name']??null,'saved'=>collection($owner),
+            $result=['token'=>$_SESSION['token'],'name'=>$_SESSION['name']??null,'saved'=>collection($owner),'datasets'=>collection('datasets:'.$owner),
                 'recent'=>sql('SELECT query FROM history WHERE owner=? ORDER BY stamp DESC LIMIT 6',[$owner])->fetchAll(PDO::FETCH_COLUMN)];
             break;
         default: checkInput(false);

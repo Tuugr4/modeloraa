@@ -7,11 +7,11 @@
 <script defer src="app.js"></script>
 <script defer src="details.js"></script>
 <script defer src="profiles.js"></script>
-<link rel="stylesheet" href="hub.css"><script defer src="reader.js"></script><script defer src="hub.js"></script><link rel="stylesheet" href="compare.css"><script defer src="bench.js"></script><script defer src="compare.js"></script><script defer src="arena.js"></script></head>
-<body class="<?= count(array_intersect(['dataset','author','models','compare','model','library','q'],array_keys($_GET)))?'catalog':'home' ?>">
+<link rel="stylesheet" href="hub.css"><script defer src="reader.js"></script><script defer src="hub.js"></script><link rel="stylesheet" href="compare.css"><script defer src="bench.js"></script><script defer src="compare.js"></script><link rel="stylesheet" href="datasets.css"><script defer src="data-viewer.js"></script><script defer src="datasets.js"></script><script defer src="arena.js"></script></head>
+<body class="<?= count(array_intersect(['datasets','dataset','author','models','compare','model','library','q'],array_keys($_GET)))?'catalog':'home' ?>">
 <header><nav>
 <a class="brand" href="?<?= isset($_GET['demo'])?'demo=1':'' ?>"><img src="mark.svg?v=2" width="36" alt="">modelora</a>
-<div class="tabs"><button id="explore" class="active">Modeller</button><button id="library">Koleksiyonum <small id="count">0</small></button><button id="compare">Karşılaştır</button></div>
+<div class="tabs"><button id="explore" class="active">Modeller</button><a class="dsNav" href="?datasets">Veri setleri</a><button id="library">Koleksiyonum <small id="count">0</small></button><button id="compare">Karşılaştır</button></div>
 <div class="right"><button id="theme" aria-label="Temayı değiştir"></button><button id="user" class="solid">Giriş yap</button></div>
 </nav></header>
 <section id="landing">

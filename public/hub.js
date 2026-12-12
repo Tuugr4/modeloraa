@@ -66,19 +66,3 @@ async function collectionPage(slug){
             data.items.map(x=>resourceRow(x.type,x.id||x.itemId,'',x.note?.text||'')).join('');
     }catch{panel.innerHTML='<p>Koleksiyon yüklenemedi.</p>'}
 }
-async function datasetPage(id){
-    document.querySelector('main').hidden=true;
-    const panel=$('resources');
-    panel.hidden=false;
-    panel.innerHTML='<p>Veri seti yükleniyor…</p>';
-    $('count').textContent=Object.keys(me.saved).length;
-    try{
-        const d=await (await hubGet('/api/datasets/'+safePath(id))).json();
-        document.title=id+' · Modelora';
-        panel.innerHTML=`<header class="banner"><div class="profile">${avatar(id)}<div>${publisherLink({id})}<h1>${esc(id.split('/').pop())}</h1></div></div>
-        <a class="button" href="${hf}/datasets/${esc(id)}" target="_blank" rel="noopener">Hugging Face ↗</a></header>
-        <div class="modelNumbers">${numbers([['İndirme',num(d.downloads)],['Beğeni',num(d.likes)],['Güncellendi',dateText(d.lastModified)]])}</div>
-        <section id="readme"></section>`;
-        readme('datasets/'+id);
-    }catch{panel.innerHTML='<p>Veri seti yüklenemedi.</p>'}
-}
