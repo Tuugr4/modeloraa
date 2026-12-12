@@ -43,11 +43,8 @@ function detail(m){
         <div id="stats"></div>
         <h3>Etiketler</h3>
         <div class="meta">${m.tags.slice(0,18).map(t=>`<span class="tag">${esc(t)}</span>`).join('')||'—'}</div>
-        <h3>VRAM hesaplayıcı</h3>
-        <div class="box"><div class="row"><label>Parametre (milyar)<input type="number" id="billions" min="0" step="any" value="${esc(m.b??'')}"></label>
-        <label>Hassasiyet<select id="bits">${options({4:'INT4',8:'INT8',16:'FP16',32:'FP32'})}</select></label>
-        <label>VRAM (GB)<input id="vram" type="number" min="1" value="8"></label></div>
-        <strong id="estimate"></strong><p>Yalnızca ağırlıklar için teorik alt sınır. Önbellek, çalışma alanı ve format ek bellek gerektirir.</p></div>
+        <section id="memory"></section>
+        <section id="readme"></section>
         </div><section class="notepad"><h3>Koleksiyon notum</h3><form id="edit">
         <label>Koleksiyon<input list="folders" name="folder" maxlength="45" placeholder="Örn. Türkçe modeller" value="${esc(saved.folder||'')}"></label>
         <datalist id="folders">${[...folders].map(v=>`<option value="${esc(v)}"></option>`).join('')}</datalist>
@@ -66,13 +63,8 @@ function detail(m){
         else $('edit').requestSubmit();
     };
     syncProfile();
-    function calculate(){
-        const min=$('billions').value*$('bits').value/8;
-        $('estimate').textContent=min>0 && +$('vram').value>0?num(+min.toFixed(3))+' GB · '+(min>+$('vram').value?'Ağırlıklar sığmıyor':'Ağırlıklar sınır içinde'):'Parametre ve VRAM değerini gir.';
-    }
-    $('bits').value=16;
-    for(const k of ['bits','billions','vram'])$(k).oninput=calculate;
-    calculate();
+    memoryPanel(m);
+    if(!m.demo)readme(m.id);
     const box=$('stats');
     if(!m.demo)api('stats',{id:m.id}).then(rows=>{
         if(!rows.length)return;

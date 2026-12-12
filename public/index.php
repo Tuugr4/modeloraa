@@ -7,7 +7,7 @@
 <script defer src="app.js"></script>
 <script defer src="details.js"></script>
 <script defer src="profiles.js"></script>
-<link rel="stylesheet" href="hub.css"><script defer src="hub.js"></script><script defer src="compare.js"></script></head>
+<link rel="stylesheet" href="hub.css"><script defer src="reader.js"></script><script defer src="hub.js"></script><script defer src="compare.js"></script></head>
 <body class="<?= count(array_intersect(['dataset','author','models','compare','model','library','q'],array_keys($_GET)))?'catalog':'home' ?>">
 <header><nav>
 <a class="brand" href="?<?= isset($_GET['demo'])?'demo=1':'' ?>"><img src="mark.svg?v=2" width="36" alt="">modelora</a>
