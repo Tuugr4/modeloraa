@@ -169,6 +169,7 @@ async function start(){
     me=await api('init');
     $('user').textContent=me.name||'Giriş yap';
     $('recent').innerHTML=me.recent.map(v=>`<option value="${esc(v)}"></option>`).join('');
+    if(url.has('compare'))return openShared();
     if(url.has('model'))return modelPage(url.get('model'));
     if(url.has('dataset'))return datasetPage(url.get('dataset'));
     if(authorPage){
@@ -179,7 +180,7 @@ async function start(){
     if(!home && filters.license && [...$('license').options].some(o=>o.value===filters.license)){
         $('license').value=filters.license;localStorage.filters=JSON.stringify(filters);render();
     }
-    if(url.has('compare'))await openShared();
+
 
 }
 $('search').onsubmit=e=>{e.preventDefault();load()};

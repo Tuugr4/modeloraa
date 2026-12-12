@@ -7,7 +7,7 @@
 <script defer src="app.js"></script>
 <script defer src="details.js"></script>
 <script defer src="profiles.js"></script>
-<link rel="stylesheet" href="hub.css"><script defer src="reader.js"></script><script defer src="hub.js"></script><script defer src="compare.js"></script></head>
+<link rel="stylesheet" href="hub.css"><script defer src="reader.js"></script><script defer src="hub.js"></script><link rel="stylesheet" href="compare.css"><script defer src="bench.js"></script><script defer src="compare.js"></script><script defer src="arena.js"></script></head>
 <body class="<?= count(array_intersect(['dataset','author','models','compare','model','library','q'],array_keys($_GET)))?'catalog':'home' ?>">
 <header><nav>
 <a class="brand" href="?<?= isset($_GET['demo'])?'demo=1':'' ?>"><img src="mark.svg?v=2" width="36" alt="">modelora</a>
@@ -29,6 +29,7 @@
 <section id="modelPage" hidden></section>
 <div id="sections" hidden></div>
 <section id="resources" hidden></section>
+<section id="arena" hidden></section>
 <main>
 <section class="sidebar">
 <div class="railhead"><strong>Görev</strong><button id="reset">Sıfırla</button></div>

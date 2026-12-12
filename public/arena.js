@@ -1,0 +1,101 @@
+const arena=$('arena');
+const scoreText=n=>n.toLocaleString('tr-TR',{maximumFractionDigits:4});
+function modelPicker(ids){
+    return `<form id="picker">${[0,1,2].map(i=>`<label><span>Model ${i+1}</span><input name="model" list="candidates" placeholder="${i===2?'İsteğe bağlı':'geliştirici/model'}" value="${esc(ids[i]||'')}" maxlength="180"></label>`).join('')}
+    <datalist id="candidates">${[...new Set([...metaIds,...Object.keys(me.saved),...chosen.map(m=>m.id),'Qwen/Qwen2.5-7B-Instruct','Qwen/Qwen2.5-14B-Instruct','Qwen/Qwen4-35B-A3B'])].map(v=>`<option value="${esc(v)}"></option>`).join('')}</datalist>
+    <button class="solid">Karşılaştır</button></form>`;
+}
+function wirePicker(){
+    $('picker').onsubmit=e=>{
+        e.preventDefault();
+        const entries=new FormData(e.target).getAll('model').map(x=>x.trim().replace(/^https?:\/\/huggingface\.co\//,'').replace(/\/$/,'')).filter(Boolean);
+        if(new Set(entries).size!==entries.length||entries.length<2)return notify('En az iki farklı model kimliği gir.');
+        try{entries.forEach(safePath)}catch{return notify('Model kimliği geçersiz.')}
+        navigateComparison(entries,demo);
+    };
+}
+async function openShared(){
+    $('count').textContent=Object.keys(me.saved).length;
+    $('compare').classList.add('active');$('explore').classList.remove('active');
+    document.querySelector('main').hidden=true;
+    arena.hidden=false;
+    document.title='Karşılaştır · Modelora';
+    const ids=[...new Set(url.get('compare').split(',').filter(Boolean))].slice(0,3);
+    arena.innerHTML=`<div class="arenaTitle"><h1>Model karşılaştırması</h1><div><button id="sample">Llama 1B / 3B / 8B</button><button id="share">Paylaş</button><button onclick="window.print()">PDF</button></div></div>
+    <details id="change" ${ids.length<2?'open':''}><summary>Modelleri değiştir</summary>${modelPicker(ids)}</details>
+    <div id="dashboard" aria-live="polite"></div>`;
+    wirePicker();
+    $('sample').onclick=()=>navigateComparison(metaIds);
+    $('share').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);notify('Bağlantı kopyalandı')}catch{prompt('Bağlantı',location.href)}};
+    const panel=$('dashboard');
+    if(ids.length<2){
+        panel.innerHTML='<h2>Hazır karşılaştırmalar</h2><div id="samples"></div>';
+        const groups=[['Llama Instruct','1B · 3B · 8B',metaIds],['Qwen2.5 Instruct','7B · 14B · 32B',[7,14,32].map(b=>'Qwen/Qwen2.5-'+b+'B-Instruct')],['Qwen4 / Qwen3.5','35B-A3B',['Qwen/Qwen4-35B-A3B','Qwen/Qwen3.5-35B-A3B']]];
+        $('samples').innerHTML=groups.map(([title,subtitle,keys])=>`<a href="?compare=${encodeURIComponent(keys.join(','))}">${avatar(title)}<strong>${title}</strong><span>${subtitle} ↗</span></a>`).join('');
+        return;
+    }
+    panel.innerHTML='<p>Modeller yükleniyor…</p>';
+    try{
+        const models=await Promise.all(ids.map(async id=>{
+            const data=await api('models',{exact:safePath(id),demo:+demo});
+            const m=data.items.find(x=>x.id===id)||chosen.find(x=>x.id===id)||me.saved[id];
+            if(!m)throw Error(id+' yüklenemedi. Model kimliğini ve bağlantıyı kontrol et.');
+            return m;
+        }));
+        chosen=models;
+        localStorage.selection=JSON.stringify(models.map(({note,folder,labels,rating,...m})=>m));
+        panel.innerHTML=`<div id="performance">Benchmark sonuçları alınıyor…</div>
+          <div class="arenaTitle"><h2>Teknik özellikler</h2><button id="diff">Yalnızca farklar</button></div>${technical()}
+          <p>Bellek değerleri yalnızca ağırlıklar için hesaplanır. İndirme ve beğeni sayıları benchmark puanlarına katılmaz.</p>`;
+        $('diff').onclick=()=>{
+            const active=$('diff').classList.toggle('on');
+            panel.querySelectorAll('.same').forEach(row=>row.hidden=active);
+            $('diff').textContent=active?'Tüm özellikler':'Yalnızca farklar';
+        };
+        const results=await Promise.all(models.map(benchmarkData));
+        displayScores(results);
+    }catch(e){$('change').open=true;panel.textContent=e.message}
+}
+function displayScores(results){
+    const all=matrix(results);
+    const categories=[...new Set(all.map(r=>r.category))];
+    const live=all.filter(x=>x.common).length;
+    $('performance').innerHTML=`<div class="standings">${chosen.map((m,i)=>`<section style="--team:var(--c${i})"><div>${avatar(m.id)}<a href="${modelHref(m)}">${esc(m.id)}</a></div><div class="number" id="avg${i}"></div><p>${results[i].scores.length} kayıt · ${params(m.b)||'Boyut bilinmiyor'}</p>${results[i].errors.length?'<small>'+results[i].errors.join(', ')+' alınamadı</small>':''}</section>`).join('')}</div>
+    <div class="arenaTitle"><h2>Benchmarklar</h2><div><button id="common">Ortak testler (${live})</button><select aria-label="Test alanı" id="area">${options({'':'Tüm alanlar',...Object.fromEntries(categories.map(x=>[x,x]))})}</select></div></div>
+    <p id="scope"></p><div id="measures"></div>`;
+    function redraw(){
+        const filtered=all.filter(r=>(!$('area').value||r.category===$('area').value)&&(!$('common').classList.contains('on')||r.common));
+        const common=filtered.filter(r=>r.common&&r.comparable);
+        const suite=common.some(x=>x.group.startsWith('Meta'))?'Meta · Llama 3.2':'Open LLM Leaderboard v2';
+        const rated=common.filter(r=>r.group===suite);
+        const means=chosen.map((m,i)=>rated.length?rated.reduce((sum,r)=>sum+r.values[i].score,0)/rated.length:null);
+        chosen.forEach((m,i)=>{
+            $('avg'+i).innerHTML=rated.length?`${num(+means[i].toFixed(1))}<span> / 100</span><small>${rated.length===1?'Test puanı':'Ortak test ortalaması'}</small>`:
+                `${filtered.filter(r=>r.values[i]).length}<span> sonuç</span><small>Ortalama yok</small>`;
+        });
+        $('scope').textContent=demo?'Demo modunda benchmark hesaplanmaz.':rated.length?
+            suite+' · '+rated.length+' ortak testin eşit ağırlıklı ortalaması. Alan filtresi ortalamayı değiştirir.':
+            'Aynı protokolle ölçülmüş ortak bir seri bulunamadı. Puanlar kendi ölçeklerinde gösteriliyor.';
+        const groups=[...new Set(filtered.map(x=>x.group))];
+        $('measures').innerHTML=groups.map(g=>{
+            const rows=filtered.filter(x=>x.group===g).sort((a,b)=>Number(b.common)-Number(a.common)||a.category.localeCompare(b.category,'tr'));
+            return `<h3>${g}</h3>${rows[0].comparable?'':'<p>Görev, sürüm ve notlar eşleştirilir. Ölçek ve test koşulları farklı olabilir. Bu sonuçlar ortalamaya girmez.</p>'}
+            <div class="scrollTable"><table class="scoreTable"><thead><tr><th>Test</th>${chosen.map((m,i)=>`<th style="--team:var(--c${i})">${esc(m.id.split('/').pop())}</th>`).join('')}</tr></thead>
+            <tbody>${rows.map(scoreRow).join('')}</tbody></table></div>`;
+        }).join('')||'<p class="empty">Bu seçim için sonuç yok. Farklı bir alan veya model seçebilirsin.</p>';
+    }
+    $('area').onchange=redraw;
+    $('common').onclick=()=>{$('common').classList.toggle('on');redraw()};
+    redraw();
+}
+function scoreRow(row){
+    const best=Math.max(...row.values.filter(Boolean).map(x=>x.score));
+    const highlight=row.comparable&&row.common&&row.values.some(x=>x.score<best);
+    return `<tr><th>${esc(row.name)}<span>${esc(row.category)}</span></th>${row.values.map((v,i)=>{
+        if(!v)return '<td aria-label="Veri yok">—</td>';
+        return `<td style="--team:var(--c${i})"><strong>${scoreText(v.score)}</strong>${highlight&&v.score===best?'<b>En yüksek</b>':''}
+        ${v.comparable?`<div class="scale"><i style="width:${v.score}%"></i></div>`:''}
+        <details><summary>${esc(v.badge)}</summary><p>${esc(v.notes)}</p><a href="${esc(v.source)}" target="_blank" rel="noopener noreferrer">Kaynak ↗</a></details></td>`;
+    }).join('')}</tr>`;
+}
+start();
