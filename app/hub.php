@@ -34,21 +34,28 @@ function normalizeModel(array $m): array {
     foreach ($tags as $t) if (!$license && str_starts_with($t,'license:')) $license=substr($t,8);
     return ['id'=>$m['id'],'task'=>$m['pipeline_tag']??null,'lib'=>$m['library_name']??null,
         'b'=>isset($m['safetensors']['total']) ? $m['safetensors']['total']/1e9 : null,
+        'sha'=>is_string($m['sha']??null)?$m['sha']:null,'created'=>$m['createdAt']??null,
         'date'=>$m['lastModified']??null,'tags'=>$tags,'license'=>is_array($license)?implode(', ',$license):$license,
         'downloads'=>$m['downloads']??null,'likes'=>$m['likes']??null,'rank'=>$m['trendingScore']??0];
 }
 
 function models(array $filters, bool $demo): array {
+    $author=$filters['author']??'';
+    $exact=$filters['exact']??'';
+    checkInput($author==='' || (validId($author) && !str_contains($author,'/')));
+    checkInput($exact==='' || validId($exact));
     $q=trim($filters['q']??'');
     checkInput(strlen($q)<=150);
     $sort=['trend'=>'trendingScore','downloads'=>'downloads','likes'=>'likes','date'=>'lastModified'][$filters['sort']??'']??'trendingScore';
     $params=['limit'=>48,'sort'=>$sort,'direction'=>-1];
+    if ($author!=='') $params['author']=$author;
     if ($q!=='') $params['search']=$q;
     if (!empty($filters['task'])) $params['pipeline_tag']=$filters['task'];
     $tags=array_values(array_filter([$filters['lib']??'', $filters['lang']??'', $filters['format']??'']));
     $url='https://huggingface.co/api/models?'.http_build_query($params);
     foreach ($tags as $tag) $url.='&filter='.rawurlencode($tag);
     foreach (['downloads','likes','pipeline_tag','library_name','safetensors','tags','lastModified','trendingScore'] as $field) $url.='&expand='.$field;
+    if ($exact!=='') $url='https://huggingface.co/api/models/'.$exact.'?expand=downloads&expand=likes&expand=pipeline_tag&expand=library_name&expand=safetensors&expand=tags&expand=lastModified&expand=createdAt&expand=sha';
     $key=hash('sha256',$url);
     $cache=sql('SELECT * FROM cache WHERE key=?',[$key])->fetch();
     if (!$demo && (!$cache || time()-$cache['stamp']>900)) {
@@ -59,6 +66,7 @@ function models(array $filters, bool $demo): array {
         curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>3,CURLOPT_TIMEOUT=>7,CURLOPT_USERAGENT=>'Modelora/1.0']);
         $raw=curl_exec($ch);
         $rows=json_decode($raw?:'null',true);
+        if ($exact && isset($rows['id'])) $rows=[$rows];
         if (curl_getinfo($ch,CURLINFO_HTTP_CODE)===200 && is_array($rows) && array_is_list($rows)) {
             $items=[];
             foreach ($rows as $row) {
@@ -73,7 +81,8 @@ function models(array $filters, bool $demo): array {
     }
     if (!$demo && $cache) return ['source'=>'Önbellek · '.date('d.m H:i',$cache['stamp']),'items'=>json_decode($cache['body'],true)];
     if (!$demo) return ['source'=>'Bağlantı kurulamadı','retry'=>$url,'items'=>[]];
-    $items=array_filter(demoModels(),fn($m)=>stripos($m['id'],$q)!==false &&
+    $items=array_filter(demoModels(),fn($m)=> (!$author || strcasecmp(explode('/',$m['id'])[0],$author)===0) &&
+        (!$exact || $exact===$m['id']) && stripos($m['id'],$q)!==false &&
         (empty($filters['task']) || $filters['task']===$m['task']) &&
         !array_diff($tags,[$m['lib'],'safetensors',...$m['tags']]));
     $field=['lastModified'=>'date','trendingScore'=>'rank'][$sort]??$sort;

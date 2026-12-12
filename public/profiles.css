@@ -1,0 +1,32 @@
+.owner{color:var(--sub);font-size:13px;width:fit-content}
+.owner:hover,.crumb a:hover,.identity a.name:hover{text-decoration:underline;text-underline-offset:3px;color:var(--hot)}
+#publisher,#modelPage{width:92%;max-width:1160px;margin:32px auto 0;overflow-wrap:anywhere}
+#modelPage{padding-bottom:155px}
+#publisher~main{max-width:1160px}
+#publisher[hidden]~main{max-width:1360px}
+.home #publisher[hidden]~main{max-width:1120px}
+.crumb{display:flex;gap:12px;color:var(--sub);align-items:center;flex-wrap:wrap;margin-bottom:20px;font-size:13px}
+.banner{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:radial-gradient(ellipse at top right,#7966ec1e,transparent 68%),var(--wash);padding:28px;border-radius:16px;border:1px solid var(--edge)}
+.banner .profile{margin:0;min-width:0}
+.banner .profile .avatar{width:78px;height:78px;object-fit:cover;border-radius:17px}
+.banner h1{font-size:clamp(23px,3vw,36px);line-height:1.2;letter-spacing:-.045em;margin:5px 0}
+.banner .actions{margin:0}
+.banner button,.banner .button,#modelPage .repoid button{border:1px solid var(--edge)}
+.banner .solid{color:var(--bg)}
+#modelPage .repoid{background:none;padding:14px 0;color:var(--sub)}
+.modelNumbers{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));border-block:1px solid var(--edge);padding:22px 0;gap:18px}
+#publisher .modelNumbers{border-top:none}
+.modelNumbers span,.facts span{color:var(--sub);font-size:13px}
+.modelNumbers strong{display:block;font-size:clamp(19px,2vw,26px);letter-spacing:-.04em;font-weight:600;font-variant-numeric:tabular-nums}
+.bio{padding:20px 0;max-width:740px;font-size:15px;white-space:pre-wrap}
+.profileColumns{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:5%;margin-top:30px}
+.facts>div{display:flex;align-items:baseline;justify-content:space-between;gap:18px;border-bottom:1px solid var(--edge);padding:12px 0}
+.facts strong{font-weight:500}
+.notepad{background:var(--wash);border:1px solid var(--edge);border-radius:16px;padding:23px;align-self:start}
+.notepad textarea{resize:vertical;min-height:100px}
+.profileColumns h3{margin:26px 0 14px;font-size:18px;letter-spacing:-.03em}
+.notepad h3{margin-top:0}
+.profileColumns .box p{margin-top:12px}
+.profileColumns .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#modelPage .tag{max-width:100%}
+@media(max-width:780px){.profileColumns{grid-template-columns:1fr;gap:25px}.banner{padding:16px}.banner .profile .avatar{width:54px;height:54px}.banner .actions{gap:6px}.banner button,.banner .button{font-size:13px;padding:8px}.profileColumns .row{grid-template-columns:1fr 1fr}.modelNumbers{grid-template-columns:1fr 1fr}.banner .profile{gap:10px}#modelPage .repoid code{width:100%}}
