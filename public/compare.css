@@ -8,8 +8,8 @@
 #picker{align-items:end}
 #picker label{flex:1;min-width:190px;margin-bottom:0}
 #dashboard{margin-top:26px}
-.standings,#samples{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:14px}
-.standings section,#samples a{padding:21px;border:1px solid var(--edge);border-top:3px solid var(--team,var(--hot));border-radius:14px;background:linear-gradient(140deg,color-mix(in srgb,var(--team,var(--hot)) 9%,transparent),transparent 75%),var(--paper)}
+.standings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:14px}
+.standings section{padding:21px;border:1px solid var(--edge);border-top:3px solid var(--team,var(--hot));border-radius:14px;background:linear-gradient(140deg,color-mix(in srgb,var(--team,var(--hot)) 9%,transparent),transparent 75%),var(--paper)}
 .standings section>div:first-child{flex-wrap:nowrap;font-weight:600;min-height:48px}
 .standings .avatar{flex:none;width:38px;height:38px}
 .number{font-weight:600;font-size:40px;letter-spacing:-.05em;font-variant-numeric:tabular-nums;margin:16px 0}
@@ -18,10 +18,8 @@
 #arena h3{margin:28px 0 8px;font-size:17px}
 #arena h2{font-size:23px}
 #arena p{line-height:1.6}
-#samples{margin-top:18px}
-#samples strong,#samples span,.scoreTable th span{display:block}
-#samples strong{font-size:17px;margin:15px 0 6px}
-#samples span,.scoreTable th span{font-weight:400;color:var(--sub);font-size:13px}
+.scoreTable th span{display:block}
+.scoreTable th span{font-weight:400;color:var(--sub);font-size:13px}
 .scrollTable{margin:16px 0;overflow:auto;border:1px solid var(--edge);border-radius:12px}
 #arena td,#arena th{padding:15px 17px;min-width:156px;vertical-align:top}
 #arena th{background:var(--wash);color:var(--ink);font-weight:500}

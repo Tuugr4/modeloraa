@@ -32,6 +32,7 @@
 .legend{text-align:right;margin:10px 0;font-size:12px}
 #readme{margin-top:27px;padding-top:22px;border-top:1px solid var(--edge);min-width:0}
 #readme a{color:var(--hot)}
+#readme .markdown img{max-width:100%;height:auto;vertical-align:middle}
 #readme .memtop{font-size:13px}
 #readme pre,.markdown>div{overflow:auto;max-width:100%}
 #readme pre{padding:16px;border:1px solid var(--edge);border-radius:12px;background:var(--wash);font:13px/1.7 Consolas,monospace}

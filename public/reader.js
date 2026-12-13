@@ -24,24 +24,55 @@ function memoryPanel(m){
 function markdown(raw,path){
     const root=document.createElement('div');
     root.className='markdown';
-    const lines=raw.replace(/\r/g,'').replace(/^---\n[\s\S]*?\n---\n/,'').split('\n');
+    const lines=raw.replace(/\r/g,'').replace(/^---\n[\s\S]*?\n---\n/,'')
+        .replace(/<img\b[^>]*>/gi,tag=>tag.replace(/\n/g,' ')).split('\n');
     // Dış kaynaklı içeriği metin düğümleriyle oluştur. HTML ve betikler çalıştırılmaz.
     function element(tag,parent=root){
         const el=document.createElement(tag);parent.append(el);return el;
     }
+    function address(value,image=false){
+        try{
+            const url=new URL(value.replace(/&amp;/g,'&'),hf+'/'+path+(image?'/resolve/main/':'/blob/main/'));
+            if(!['https:','http:'].includes(url.protocol))return null;
+            if(image && url.origin===hf)url.pathname=url.pathname.replace('/blob/','/resolve/');
+            return url.href;
+        }catch{return null}
+    }
+    function picture(parent,src,alt,target){
+        const href=src && address(src,true);
+        if(!href){parent.append(alt);return}
+        const link=element('a',parent);
+        link.href=(target && address(target))||href;
+        link.target='_blank';
+        link.rel='noopener noreferrer';
+        const img=element('img',link);
+        img.alt=alt||'README görseli';
+        img.loading='lazy';
+        img.referrerPolicy='no-referrer';
+        img.onerror=()=>{link.href=href;link.textContent=(alt||'Görsel')+' · Kaynağı aç ↗'};
+        img.src=href;
+    }
     function inline(el,text){
-        const tokens=/(!?)\[([^\]]*)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*|\x60([^\x60]+)\x60/g;
+        const tokens=/\[!\[([^\]]*)\]\(([^)]+)\)\]\(([^)]+)\)|(!?)\[([^\]]*)\]\(([^)]+)\)|\*\*([^*]+)\*\*|\x60([^\x60]+)\x60|<img\b[^>]*>/gi;
         let start=0;
         for(const match of text.matchAll(tokens)){
             el.append(text.slice(start,match.index));
             start=match.index+match[0].length;
-            if(match[3]){
-                try{
-                    const u=new URL(match[3],hf+'/'+path+'/blob/main/');
-                    if(!['https:','http:'].includes(u.protocol))throw Error();
-                    const a=element('a',el);a.href=u.href;a.textContent=match[2]||'Görsel';a.target='_blank';a.rel='noopener noreferrer';
-                }catch{el.append(match[2])}
-            }else element(match[4]?'strong':'code',el).textContent=match[4]||match[5];
+            const [token,badge,source,target,image,label,destination,bold,code]=match;
+            if(token.startsWith('<')){
+                const attrs={};
+                for(const [,key,double,single,bare] of token.matchAll(/\s(src|alt)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)){
+                    attrs[key.toLowerCase()]=double??single??bare;
+                }
+                picture(el,attrs.src,attrs.alt||'');
+            }else if(source || image){
+                const src=(source||destination).trim().replace(/\s+["'][^"']*["']$/,'');
+                picture(el,src,badge??label,target);
+            }else if(destination){
+                const href=address(destination);
+                if(!href){el.append(label);continue}
+                const a=element('a',el);a.href=href;a.textContent=label||href;a.target='_blank';a.rel='noopener noreferrer';
+            }else element(bold?'strong':'code',el).textContent=bold||code;
         }
         el.append(text.slice(start));
     }
@@ -49,7 +80,7 @@ function markdown(raw,path){
     for(const line of lines){
         if(/^\s*\x60{3}/.test(line)){code=code?null:element('code',element('pre'));continue}
         if(code){code.append(line+'\n');continue}
-        let text=line.replace(/<[^>]+>/g,'').trim();
+        let text=line.replace(/<(?!img\b)[^>]+>/gi,'').trim();
         if(text.startsWith('>')){
             const note=text.slice(1).trim();
             if(note && !/^\[![A-Za-z]+\]$/.test(note))inline(element('blockquote'),note);

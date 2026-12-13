@@ -13,17 +13,18 @@ try {
     if (!session_start(['cookie_httponly'=>true,'cookie_samesite'=>'Strict','use_strict_mode'=>true])) throw new RuntimeException();
     require '../app/hub.php';
     $_SESSION['token']??=bin2hex(random_bytes(24));
-    if (!preg_match('/^[a-f0-9]{48}$/D',$_COOKIE['guest']??'')) {
-        $_COOKIE['guest']=bin2hex(random_bytes(24));
-        setcookie('guest',$_COOKIE['guest'],['expires'=>time()+31536000,'httponly'=>true,'samesite'=>'Strict']);
-    }
     $action=$_GET['action']??'init';
-    $owner=isset($_SESSION['uid'])?'u'.$_SESSION['uid']:$_COOKIE['guest'];
+    $owner=isset($_SESSION['uid'])?'u'.$_SESSION['uid']:null;
     $id=$_GET['id']??'';
     if (!in_array($action,['init','models','stats'],true)) {
         checkInput($_SERVER['REQUEST_METHOD']==='POST' && hash_equals($_SESSION['token'],$_SERVER['HTTP_X_TOKEN']??''),'Sayfayı yenileyip tekrar dene.');
         $data=json_decode(file_get_contents('php://input'),true);
         checkInput(is_array($data));
+    }
+    if ($owner===null && in_array($action,['save','remove','datasetSave','datasetRemove','comparisonSave','comparisonRemove'],true)) {
+        http_response_code(401);
+        echo json_encode(['error'=>'Kaydetmek için giriş yap.']);
+        exit;
     }
     $result=[];
     switch ($action) {
@@ -44,7 +45,7 @@ try {
             if ($action==='models') $result=models($_GET,($_GET['demo']??'')==='1');
             foreach ($result['items'] as $item) $_SESSION['seen'][$item['id']]=$item;
             $_SESSION['seen']=array_slice($_SESSION['seen']??[],-300,null,true);
-            if (trim($_GET['q']??'')!=='') sql('INSERT OR REPLACE INTO history VALUES (?,?,?)',[$owner,$_GET['q'],time()]);
+            if ($owner!==null && trim($_GET['q']??'')!=='') sql('INSERT OR REPLACE INTO history VALUES (?,?,?)',[$owner,$_GET['q'],time()]);
             break;
         case 'stats':
             checkInput(validId($id));
@@ -89,9 +90,30 @@ try {
                 return $items;
             });
             break;
+        case 'comparisonSave': case 'comparisonRemove':
+            $kind=$data['kind']??null;
+            $ids=$data['ids']??null;
+            $demo=$data['demo']??false;
+            checkInput(in_array($kind,['model','dataset'],true) && is_bool($demo) && (!$demo || $kind==='model'));
+            checkInput(is_array($ids) && array_is_list($ids) && count($ids)>=2 && count($ids)<=3);
+            foreach ($ids as $resource) checkInput(validId($resource));
+            checkInput(count(array_unique($ids))===count($ids));
+            $key=$kind.($demo?':demo':'').':'.implode(',',$ids);
+            $result=collection('comparisons:'.$owner,function($items) use($key,$kind,$ids,$demo,$data,$action){
+                if ($action==='comparisonRemove') {
+                    unset($items[$key]);
+                } else {
+                    $note=$data['note']??$items[$key]['note']??'';
+                    checkInput(is_string($note) && strlen($note)<=4000,'Not çok uzun.');
+                    $items[$key]=compact('kind','ids','demo')+['note'=>trim($note),'date'=>date(DATE_ATOM)];
+                }
+                return $items;
+            });
+            break;
         case 'init':
-            $result=['token'=>$_SESSION['token'],'name'=>$_SESSION['name']??null,'saved'=>collection($owner),'datasets'=>collection('datasets:'.$owner),
-                'recent'=>sql('SELECT query FROM history WHERE owner=? ORDER BY stamp DESC LIMIT 6',[$owner])->fetchAll(PDO::FETCH_COLUMN)];
+            $result=['token'=>$_SESSION['token'],'name'=>$_SESSION['name']??null,'saved'=>$owner ? collection($owner) : [],'datasets'=>$owner ? collection('datasets:'.$owner) : [],
+                'comparisons'=>$owner ? collection('comparisons:'.$owner) : [],
+                'recent'=>$owner===null ? [] : sql('SELECT query FROM history WHERE owner=? ORDER BY stamp DESC LIMIT 6',[$owner])->fetchAll(PDO::FETCH_COLUMN)];
             break;
         default: checkInput(false);
     }

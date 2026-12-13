@@ -24,7 +24,7 @@ function profileTabs(){
     if(!['datasets','collections'].includes(tab))return false;
     document.querySelector('main').hidden=true;
     $('resources').hidden=false;
-    $('count').textContent=Object.keys(me.saved).length;
+    refreshLibrary();
     showTray();
     if(tab==='collections' && url.has('collection'))collectionPage(url.get('collection'));
     else resourceList(tab);

@@ -1,7 +1,7 @@
 const ds=$('resources');
 const dataUrl=id=>'?dataset='+encodeURIComponent(id);
 const dsHome='?datasets';
-const dataNames={'text-generation':'Metin üretimi','text-classification':'Metin sınıflandırma','question-answering':'Soru cevap','translation':'Çeviri','summarization':'Özetleme','automatic-speech-recognition':'Konuşma tanıma','image-classification':'Görsel sınıflandırma','text-to-image':'Görsel üretimi','visual-question-answering':'Görsel soru cevap','object-detection':'Nesne algılama'};
+const dataNames={'feature-extraction':'Vektör çıkarma','text-generation':'Metin üretimi','text-classification':'Metin sınıflandırma','question-answering':'Soru cevap','translation':'Çeviri','summarization':'Özetleme','automatic-speech-recognition':'Konuşma tanıma','image-classification':'Görsel sınıflandırma','text-to-image':'Görsel üretimi','visual-question-answering':'Görsel soru cevap','object-detection':'Nesne algılama'};
 const dsLanguages={tr:'Türkçe',en:'İngilizce',de:'Almanca',fr:'Fransızca',es:'İspanyolca',zh:'Çince',ar:'Arapça',ja:'Japonca',ru:'Rusça'};
 const dsTags=(d,prefix)=>(d.tags||[]).filter(t=>t.startsWith(prefix+':')).map(t=>t.slice(prefix.length+1));
 const dsLabel=(d,key,dict={})=>dsTags(d,key).map(v=>dict[v]||v).join(', ')||'—';
@@ -52,6 +52,7 @@ function datasetTray(){
 async function saveData(id,remove=false,note){
     if(remove&&!confirm('Veri seti ve varsa notu kaldırılsın mı?'))return;
     me.datasets=await api(remove?'datasetRemove':'datasetSave',{id},{note});
+    refreshLibrary();
     if($('savedTotal'))$('savedTotal').textContent=Object.keys(me.datasets).length;
     if(url.get('datasets')==='saved')savedData();
     if(remove&&$('dsNote'))$('dsNote').value='';
@@ -63,23 +64,24 @@ async function saveData(id,remove=false,note){
     notify(remove?'Kayıt kaldırıldı':'Veri seti kaydedildi');
 }
 function dataActions(id,wide=false){
-    return `<div class="dsActions"><button class="${wide?'wide':''}" data-store="${esc(id)}" title="Veri setini kaydet veya kaldır" aria-pressed="${!!me.datasets[id]}">${icon('save')}${wide?(me.datasets[id]?'Kaydedildi':'Kaydet'):''}</button><button title="Karşılaştırma seçimini değiştir" data-choose="${esc(id)}" class="${wide?'wide':''}"></button></div>`;
+    return `<div class="dsActions">${me.name?`<button class="${wide?'wide':''}" data-store="${esc(id)}" title="Veri setini kaydet veya kaldır" aria-pressed="${!!me.datasets[id]}">${icon('save')}${wide?(me.datasets[id]?'Kaydedildi':'Kaydet'):''}</button>`:''}<button title="Karşılaştırma seçimini değiştir" data-choose="${esc(id)}" class="${wide?'wide':''}"></button></div>`;
 }
 function dataApp(){
     document.querySelector('main').hidden=true;ds.hidden=false;ds.className='dataApp';
-    $('count').textContent=Object.keys(me.saved).length;
+    refreshLibrary();
     $('explore').classList.remove('active');
-    document.querySelector('.dsNav').classList.add('active');
+    document.querySelector('.dsNav').classList.toggle('active',url.get('datasets')!=='saved');
     document.title='Veri setleri · Modelora';
     ds.addEventListener('click',e=>{
         const btn=e.target.closest('button');if(!btn)return;
+        if(btn.dataset.note)return editResourceNote('dataset',btn.dataset.note);
         if(btn.dataset.choose)dsPick(btn.dataset.choose);
         if(btn.dataset.store)saveData(btn.dataset.store,!!me.datasets[btn.dataset.store]);
     });
     datasetTray();
     if(url.has('dataset'))return showDataset(url.get('dataset'));
     if(url.get('datasets')==='compare')return compareData();
-    ds.innerHTML=`<div class="dsHeading"><h1>Veri setleri</h1><a href="?datasets=saved" class="button">Kayıtlı <span id="savedTotal">${Object.keys(me.datasets).length}</span></a></div>
+    ds.innerHTML=`<div class="dsHeading"><h1>Veri setleri</h1>${me.name?`<a href="?datasets=saved" class="button">Kayıtlı <span id="savedTotal">${Object.keys(me.datasets).length}</span></a>`:''}</div>
     <form id="dsForm"><div class="dsSearch">${icon('list')}<input id="dsQuery" name="search" type="search" maxlength="150" placeholder="Veri seti veya yayıncı ara" aria-label="Veri seti ara"><kbd>Ctrl K</kbd><button class="solid">Ara</button></div>
     <div class="dsFilters">
     ${Object.entries({task:{'':'Tüm görevler',...dataNames},language:{'':'Tüm diller',...dsLanguages},format:{'':'Dosya türü',parquet:'Parquet',json:'JSON',csv:'CSV',text:'TXT',imagefolder:'ImageFolder',webdataset:'WebDataset'},license:{'':'Lisans',mit:'MIT','apache-2.0':'Apache 2.0','cc-by-4.0':'CC BY 4.0','cc0-1.0':'CC0'},sort:{trendingScore:'Trendler',downloads:'En çok indirilen',likes:'En çok beğenilen',lastModified:'Son güncellenen',createdAt:'Yeni eklenen'}}).map(([key,opts])=>`<select name="${key}" aria-label="${Object.values(opts)[0]}">${options(opts)}</select>`).join('')}
@@ -96,9 +98,10 @@ function dataApp(){
     dataList();
 }
 function savedData(){
+    ds.querySelector('.dsHeading').hidden=true;
     $('dsForm').hidden=true;
     $('dataRows').innerHTML='<a class="owner" href="?datasets">← Kataloğa dön</a><h2>Kayıtlı veri setleri</h2>'+
-        (Object.values(me.datasets).reverse().map(d=>`<div class="dataRow">${avatar(d.id)}<div class="dataTitle"><a href="${dataUrl(d.id)}">${esc(d.id)}</a><p>${esc(d.note)}</p></div>${dataActions(d.id)}</div>`).join('')||'<p>Henüz kayıtlı veri setin yok.</p>');
+        (Object.values(me.datasets).reverse().map(d=>`<div class="dataRow">${avatar(d.id)}<div class="dataTitle"><a href="${dataUrl(d.id)}">${esc(d.id)}</a><p class="recordNote">${esc(d.note)}</p><button class="editNote" data-note="${esc(d.id)}">${d.note?"Notu düzenle":"Not ekle"}</button></div>${dataActions(d.id)}</div>`).join('')||'<div class="box empty"><h2>İlk veri setini seç</h2><p>Satırları inceleyip yer imiyle kaydet. Özel notlarına buradan ulaşabilirsin.</p><a class="button" href="?dataset=openai%2Fgsm8k">GSM8K örneğini incele →</a></div>');
     datasetTray();
 }
 async function dataList(index=0,cursors=['']){
@@ -146,6 +149,7 @@ async function compareData(){
         const sizes=await Promise.all(sets.map(d=>viewer('size',{dataset:d.id}).then(r=>r.size.dataset).catch(()=>({}))));
         const rows=sets.map((d,i)=>[['Toplam satır',num(sizes[i].num_rows)],['İndirme boyutu',bytes(sizes[i].num_bytes_original_files)],['İndirme',num(d.downloads)],['Beğeni',num(d.likes)],...factsData(d)]);
         $('dsMatrix').innerHTML=`<button id="onlyDiff">Yalnızca farklar</button><div class="scrollTable"><table><thead><tr><th>Özellik</th>${sets.map(d=>`<th><a href="${dataUrl(d.id)}">${esc(d.id)} ↗</a></th>`).join('')}</tr></thead><tbody>${rows[0].map(([key],i)=>`<tr class="${new Set(rows.map(r=>r[i][1])).size===1?'equal':''}"><th>${key}</th>${rows.map(r=>`<td>${esc(r[i][1])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+        comparisonButton($('dsMatrix'),'dataset',ids);
         $('onlyDiff').onclick=()=>{const hidden=$('onlyDiff').classList.toggle('on');ds.querySelectorAll('.equal').forEach(x=>x.hidden=hidden);$('onlyDiff').textContent=hidden?'Tüm özellikler':'Yalnızca farklar'};
     }catch{$('dsMatrix').textContent='Seçilen veri setleri yüklenemedi.'}
 }

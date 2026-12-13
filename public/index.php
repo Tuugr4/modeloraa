@@ -5,13 +5,14 @@
 <link rel="icon" href="mark.svg?v=2"><link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="identity.css"><link rel="stylesheet" href="profiles.css"><script defer src="identity.js"></script><script>document.documentElement.dataset.theme=localStorage.theme||'dark'</script>
 <script defer src="app.js"></script>
+<script defer src="library.js"></script>
 <script defer src="details.js"></script>
 <script defer src="profiles.js"></script>
-<link rel="stylesheet" href="hub.css"><script defer src="reader.js"></script><script defer src="hub.js"></script><link rel="stylesheet" href="compare.css"><script defer src="bench.js"></script><script defer src="compare.js"></script><link rel="stylesheet" href="datasets.css"><script defer src="data-viewer.js"></script><script defer src="datasets.js"></script><script defer src="arena.js"></script></head>
-<body class="<?= count(array_intersect(['datasets','dataset','author','models','compare','model','library','q'],array_keys($_GET)))?'catalog':'home' ?>">
+<link rel="stylesheet" href="hub.css"><script defer src="reader.js"></script><script defer src="hub.js"></script><link rel="stylesheet" href="compare.css"><script defer src="bench.js"></script><script defer src="compare.js"></script><link rel="stylesheet" href="datasets.css"><script defer src="data-viewer.js"></script><script defer src="datasets.js"></script><link rel="stylesheet" href="guide.css"><script defer src="starter.js"></script><script defer src="guide.js"></script><script defer src="arena.js"></script></head>
+<body class="<?= count(array_intersect(['guide','datasets','dataset','author','models','compare','model','library','q'],array_keys($_GET)))?'catalog':'home' ?>">
 <header><nav>
 <a class="brand" href="?<?= isset($_GET['demo'])?'demo=1':'' ?>"><img src="mark.svg?v=2" width="36" alt="">modelora</a>
-<div class="tabs"><button id="explore" class="active">Modeller</button><a class="dsNav" href="?datasets">Veri setleri</a><button id="library">Koleksiyonum <small id="count">0</small></button><button id="compare">Karşılaştır</button></div>
+<div class="tabs"><button id="explore" class="active">Modeller</button><a class="dsNav" href="?datasets">Veri setleri</a><button id="guideNav">Model bul</button><button id="library" hidden>Koleksiyonum <small id="count">0</small></button><button id="compare">Karşılaştır</button></div>
 <div class="right"><button id="theme" aria-label="Temayı değiştir"></button><button id="user" class="solid">Giriş yap</button></div>
 </nav></header>
 <section id="landing">
@@ -21,6 +22,7 @@
 <form id="entry"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
 <input id="query" type="search" placeholder="Model veya geliştirici ara" aria-label="Model ara" maxlength="120" list="recent"><button aria-label="Ara">→</button></form>
 <div id="quick"></div>
+<button class="guideStart" id="guideStart">Projem için model bul <span>→</span></button>
 </div>
 <canvas id="emblem" width="1080" height="860" aria-hidden="true"></canvas>
 </div>
@@ -29,6 +31,7 @@
 <section id="modelPage" hidden></section>
 <div id="sections" hidden></div>
 <section id="resources" hidden></section>
+<section id="guide" hidden></section>
 <section id="arena" hidden></section>
 <main>
 <section class="sidebar">

@@ -4,7 +4,7 @@ const esc=v=>String(v??'—').replaceAll('&','&amp;').replaceAll('<','&lt;').rep
 const num=n=>n==null?'—':n.toLocaleString('tr-TR');
 const compact=n=>n==null?'—':new Intl.NumberFormat('tr',{notation:'compact',maximumFractionDigits:1}).format(n).replace(/\sB$/,' bin');
 const params=b=>b==null?'':b<1?num(Math.round(b*1000))+'M':num(+b.toFixed(2))+'B';
-const tasks={'image-text-to-text':'Görsel ve metin','text-generation':'Metin üretimi','text-to-image':'Görsel üretimi','automatic-speech-recognition':'Konuşmayı yazıya çevirme','feature-extraction':'Vektör çıkarma','translation':'Çeviri','image-classification':'Görsel sınıflandırma','fill-mask':'Boşluk doldurma','text-classification':'Metin sınıflandırma','audio-classification':'Ses sınıflandırma','image-to-text':'Görselden metne'};
+const tasks={'object-detection':'Nesne tespiti','summarization':'Özetleme','image-text-to-text':'Görsel ve metin','text-generation':'Metin üretimi','text-to-image':'Görsel üretimi','automatic-speech-recognition':'Konuşmayı yazıya çevirme','feature-extraction':'Vektör çıkarma','translation':'Çeviri','image-classification':'Görsel sınıflandırma','fill-mask':'Boşluk doldurma','text-classification':'Metin sınıflandırma','audio-classification':'Ses sınıflandırma','image-to-text':'Görselden metne'};
 const options=(map)=>Object.entries(map).map(([k,v])=>`<option value="${esc(k)}">${esc(v)}</option>`).join('');
 const controls=['q','task','lib','lang','sort','format','size','license'];
 const url=new URLSearchParams(location.search),demo=url.get('demo')==='1';
@@ -88,18 +88,19 @@ function card(m){
     const task=tasks[m.task]||m.task||'—';
     return '<article data-id="'+esc(m.id)+'">'+avatar(m.id)+
         '<div class="identity">'+publisherLink(m)+'<a class="name" href="'+modelHref(m)+'">'+esc(name)+'</a>'+
+        (library?'<button class="editNote" data-action="note">'+(m.note?'Notu düzenle':'Not ekle')+'</button>':'')+
         (library && m.note?'<p>'+esc(m.note.slice(0,110))+'</p>':'')+'</div>'+
         '<div class="metadata"><span>'+esc(task)+'</span><span>'+esc([params(m.b),m.license].filter(Boolean).join(' · ')||'—')+'</span></div>'+
         '<div class="metric" title="İndirme">'+icon('download')+compact(m.downloads)+'</div>'+
         '<div class="metric" title="Beğeni">'+icon('heart')+compact(m.likes)+'</div>'+
-        '<div class="tools"><button class="star" data-action="star" aria-label="Favorileri değiştir" title="Kaydet" aria-pressed="'+saved+'">'+icon('save')+'</button>'+
+        '<div class="tools">'+(me.name?'<button class="star" data-action="star" aria-label="Favorileri değiştir" title="Kaydet" aria-pressed="'+saved+'">'+icon('save')+'</button>':'')+
         '<button data-action="pick" aria-label="Karşılaştırmaya ekle veya çıkar" title="Karşılaştır" aria-pressed="'+selected+'">'+icon(selected?'check':'plus')+'</button></div></article>';
 }
 function render(){
     if(url.has('model')){showTray();syncProfile();return}
     const list=library?Object.values(me.saved):items;
     $('title').textContent=authorPage?'Yayımlanan modeller':home?'Trendler':library?'Koleksiyonum':'Modeller';
-    $('count').textContent=Object.keys(me.saved).length;
+    refreshLibrary();
     $('explore').classList.toggle('active',!library&&!home);
     $('library').classList.toggle('active',library);
     $('folder').hidden=!library;
@@ -119,7 +120,7 @@ function render(){
         shown.sort((a,b)=>a[key]<b[key]?1:a[key]>b[key]?-1:0);
     }
     $('source').textContent=(home||!library?'':shown.length+' · ')+(library?(shown.some(m=>m.demo)?'Örnek veri içerir':'Kayıtlı modeller'):source);
-    $('grid').innerHTML=(home?shown.slice(0,6):shown).map(card).join('')||`<div class="box empty">${library&&!list.length?'Kaydettiğin modeller burada görünür.':'Eşleşme bulunamadı. Filtreleri sıfırlamayı dene.'}</div>`;
+    $('grid').innerHTML=(home?shown.slice(0,6):shown).map(card).join('')||`<div class="box empty">${library&&!list.length?'<h2>İlk modelini seç</h2><p>Model kartındaki yer imiyle koleksiyonuna ekle. Ardından not yazabilir, puan verebilir ve modelleri klasörlere ayırabilirsin.</p><a class="button" href="?models">Modelleri keşfet →</a>':'Eşleşme bulunamadı. Filtreleri sıfırlamayı dene.'}</div>`;
     syncControls();showTray();
 }
 let cursors=[''],pageIndex=0;
@@ -131,7 +132,10 @@ async function load(move=0){
     const request=++seq;
     if(library)return render();
     const filters=Object.fromEntries(controls.map(k=>[k,$(k).value]));
-    if(!home&&!authorPage&&!url.has('model')&&!url.has('compare'))localStorage.filters=JSON.stringify(filters);
+    if(!home&&!authorPage&&!url.has('model')&&!url.has('compare')){
+        const {q,...preferences}=filters;
+        localStorage.filters=JSON.stringify(preferences);
+    }
     $('grid').innerHTML='<div class="box empty">Modeller yükleniyor…</div>';
     const result=await api('models',{...filters,cursor,demo:+demo,author:authorPage||''});
     if(request!==seq)return;
@@ -155,20 +159,31 @@ function clearFilters(){
 async function start(){
     $('task').innerHTML=options({'':'Tüm görevler',...tasks});
     $('theme').innerHTML=icon('theme');
-    const symbols=['view','image','text','image','sound','vector','lang','scan','dots','text','sound','image'];
+    const symbols=['view','scan','text','image','text','image','sound','vector','lang','scan','dots','text','sound','image'];
     $('tasks').innerHTML=Object.entries({'':'Tümü',...tasks}).map(([v,label],i)=>'<button data-task="'+v+'">'+icon(symbols[i])+'<span>'+esc(label)+'</span></button>').join('');
     $('tasks').onclick=e=>{
         const button=e.target.closest('button');
         if(button){$('task').value=button.dataset.task;syncControls();load()}
     };
+    me=await api('init');
+    $('library').hidden=!me.name;
+    if(!me.name && (url.has('library') || url.get('datasets')==='saved')){
+        location.replace(url.has('library')?'?models'+(demo?'&demo=1':''):'?datasets');
+        return;
+    }
     const filters=home||authorPage||url.has('model')||url.has('library')||url.has('compare')?{}:url.has('q')?{q:url.get('q')}:JSON.parse(localStorage.filters||'{}');
-    if(url.has('library')){library=true;$('title').parentElement.insertAdjacentHTML('afterend','<a class="dsSaved" href="?datasets=saved">Kayıtlı veri setlerim ↗</a>')}
+    library=url.has('library');
+    if(!url.has('q'))delete filters.q;
     if(url.has('model'))filters.q=url.get('model');
     for(const k of controls)if(filters[k] && k!=='license')$(k).value=filters[k];
     $('grid').classList.toggle('list',home||localStorage.view!=='cards');
-    me=await api('init');
+
     $('user').textContent=me.name||'Giriş yap';
     $('recent').innerHTML=me.recent.map(v=>`<option value="${esc(v)}"></option>`).join('');
+    refreshLibrary();
+    if(library||url.get('datasets')==='saved')openLibraryTabs();
+    if(url.get('library')==='comparisons')return savedComparisons();
+    if(url.has('guide'))return openGuide();
     if(url.has('compare'))return openShared();
     if(url.has('model'))return modelPage(url.get('model'));
     if(url.has('dataset')||url.has('datasets'))return dataApp();

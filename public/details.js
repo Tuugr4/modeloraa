@@ -1,10 +1,12 @@
 $('user').onclick=()=>{
     if(me.name){
-        modal(`<h2>${esc(me.name)}</h2><p>${Object.keys(me.saved).length} kayıtlı model</p><button id="logout">Çıkış yap</button>`);
+        modal(`<div class="accountHead"><img src="mark.svg" alt=""><h2>${esc(me.name)}</h2></div>
+        <div class="accountLinks"><a href="?library"><strong>${Object.keys(me.saved).length}</strong> Kayıtlı model ↗</a>
+        <a href="?datasets=saved"><strong>${Object.keys(me.datasets).length}</strong> Kayıtlı veri seti ↗</a><a href="?library=comparisons"><strong>${Object.keys(me.comparisons).length}</strong> Karşılaştırma ↗</a></div><button id="logout">Çıkış yap</button>`);
         $('logout').onclick=async()=>{await api('logout',{},{});location.reload()};
         return;
     }
-    modal(`<h2>Modelora hesabı</h2><p>Yerel hesabın ve misafir koleksiyonun ayrı tutulur. Çıkış yaptığında misafir kayıtlarına dönersin.</p>
+    modal(`<div class="accountHead"><img src="mark.svg" alt=""><h2>Modelora hesabı</h2></div><p>Modellerini ve veri setlerini kaydetmek, notlarına tekrar ulaşmak için giriş yap.</p>
         <form id="account"><label>Kullanıcı adı<input required name="name" minlength="3" maxlength="32" autocomplete="username"></label>
         <label>Parola<input required type="password" name="password" minlength="8" autocomplete="current-password"></label>
         <button class="solid" value="login">Giriş yap</button> <button value="register">Kayıt ol</button></form>`);
@@ -23,6 +25,7 @@ $('grid').onclick=e=>{
     if(!action)return;
     const id=e.target.closest('article').dataset.id;
     const m=library?me.saved[id]:items.find(x=>x.id===id);
+    if(action==='note')return editResourceNote('model',id);
     if(action==='pick')pick(m);
 
     if(action==='star'){
@@ -45,23 +48,25 @@ function detail(m){
         <div class="meta">${m.tags.slice(0,18).map(t=>`<span class="tag">${esc(t)}</span>`).join('')||'—'}</div>
         <section id="memory"></section>
         <section id="readme"></section>
-        </div><section class="notepad"><h3>Koleksiyon notum</h3><form id="edit">
+        </div>${me.name?`<section class="notepad"><h3>Koleksiyon notum</h3><form id="edit">
         <label>Koleksiyon<input list="folders" name="folder" maxlength="45" placeholder="Örn. Türkçe modeller" value="${esc(saved.folder||'')}"></label>
         <datalist id="folders">${[...folders].map(v=>`<option value="${esc(v)}"></option>`).join('')}</datalist>
         <label>Not<textarea name="note" rows="3" maxlength="1000" placeholder="Bu modeli neden seçtin?">${esc(saved.note||'')}</textarea></label>
         <label>Etiketler<input name="labels" maxlength="80" value="${esc(saved.labels||'')}"></label>
         <label>Puan<select name="rating" id="rating">${options(['Puansız','★','★★','★★★','★★★★','★★★★★'])}</select></label>
-        <button class="solid">Kaydet</button></form></section></div>`;
+        <button class="solid">Kaydet</button></form></section>`:`<section class="modelAside"><h3>Bu modeli incele</h3><a href="?author=${encodeURIComponent(m.id.split('/')[0])}">Yayıncının diğer modelleri ↗</a><a href="?compare=${encodeURIComponent(m.id)}">Başka bir modelle karşılaştır →</a><div id="guestMemory"></div></section>`}</div>`;
     for(const [key,value] of [['copyId',m.id],['shareModel',link.href]])$(key).onclick=async()=>{
         try{await navigator.clipboard.writeText(value);notify('Kopyalandı')}catch{prompt('Kopyala',value)}
     };
-    $('rating').value=saved.rating||0;
-    $('edit').onsubmit=e=>{e.preventDefault();update(m,Object.fromEntries(new FormData(e.target)))};
+    if(!me.name)$('guestMemory').replaceWith($('memory'));
+    if(me.name)$('rating').value=saved.rating||0;
+    if(me.name)$('edit').onsubmit=e=>{e.preventDefault();update(m,Object.fromEntries(new FormData(e.target)))};
     $('toggle').onclick=()=>pick(m);
-    $('favorite').onclick=()=>{
+    if(me.name)$('favorite').onclick=()=>{
         if(me.saved[m.id]){if(confirm('Modeli ve notunu koleksiyonundan kaldırmak istiyor musun?'))update(m,{},true)}
         else $('edit').requestSubmit();
     };
+    addGuideTools(m);
     syncProfile();
     memoryPanel(m);
     if(!m.demo)readme(m.id);

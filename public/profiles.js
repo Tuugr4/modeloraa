@@ -12,7 +12,7 @@ function profileHeader(m){
     return `<div class="crumb"><a href="?models${m.demo?'&demo=1':''}">Modeller</a> / ${publisherLink(m)} / ${esc(m.id.split('/').pop())}</div>
         <header class="banner">
             <div class="profile">${avatar(m.id)}<div>${publisherLink(m)}<h1>${esc(m.id.split('/').pop())}</h1></div></div>
-            <div class="actions"><button id="favorite"></button><button id="toggle"></button><a class="button" target="_blank" rel="noopener" href="https://huggingface.co/${esc(m.id)}">Hugging Face ↗</a></div>
+            <div class="actions">${me.name?'<button id="favorite"></button>':''}<button id="toggle"></button><a class="button" target="_blank" rel="noopener" href="https://huggingface.co/${esc(m.id)}">Hugging Face ↗</a></div>
         </header>
         <div class="repoid"><code>${esc(m.id)}</code><button id="copyId">Kimliği kopyala</button><button id="shareModel">Bağlantıyı kopyala</button></div>
         <div class="modelNumbers">${numbers([['İndirme',num(m.downloads)],['Beğeni',num(m.likes)],['Parametre',params(m.b)||'—'],['Güncellendi',dateText(m.date)]])}</div>
@@ -33,9 +33,10 @@ function syncProfile(){
     if(!currentModel||!$('toggle'))return;
     const selected=chosen.some(x=>x.id===currentModel.id);
     $('toggle').textContent=selected?'Karşılaştırmadan çıkar':'+ Karşılaştır';
+    if(!me.name)return;
     $('favorite').textContent=me.saved[currentModel.id]?'Kaydedildi ✓':'Kaydet';
     $('favorite').className=me.saved[currentModel.id]?'on':'solid';
-    $('count').textContent=Object.keys(me.saved).length;
+    refreshLibrary();
 }
 async function modelPage(id){
     document.querySelector('main').hidden=true;

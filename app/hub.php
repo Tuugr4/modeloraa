@@ -6,11 +6,17 @@ function validId($id): bool {
 
 function demoModels(): array {
     $rows=[
+        ['Qwen/Qwen3-1.7B','text-generation',1.72,'apache-2.0',1200000,4000,'en multilingual conversational'],
+        ['Qwen/Qwen2.5-1.5B-Instruct','text-generation',1.54,'apache-2.0',1100000,3500,'en multilingual conversational'],
+        ['distilbert/distilbert-base-uncased-finetuned-sst-2-english','text-classification',0.067,'apache-2.0',320000,2700,'en sentiment'],
+        ['facebook/detr-resnet-50','object-detection',0.042,'apache-2.0',450000,3100,'en'],
+        ['facebook/bart-large-cnn','summarization',0.406,'mit',610000,4300,'en'],
         ['Qwen/Qwen2.5-7B-Instruct','text-generation',7.62,'apache-2.0',940000,5210,'en zh'],
         ['meta-llama/Llama-3.2-3B-Instruct','text-generation',3.21,'llama3.2',830000,4810,'en de'],
         ['openai/whisper-large-v3','automatic-speech-recognition',1.55,'apache-2.0',1260000,6020,'tr en'],
         ['mistralai/Mistral-7B-Instruct-v0.3','text-generation',7.25,'apache-2.0',690000,3500,'en'],
-        ['black-forest-labs/FLUX.1-schnell','text-to-image',12,'apache-2.0',820000,7300,'en'],
+        ['SimianLuo/LCM_Dreamshaper_v7','text-to-image',0.86,'mit',93000,1000,'en diffusers:LatentConsistencyModelPipeline'],
+        ['black-forest-labs/FLUX.1-schnell','text-to-image',12,'apache-2.0',820000,7300,'en diffusers:FluxPipeline'],
         ['sentence-transformers/all-MiniLM-L6-v2','feature-extraction',0.023,'apache-2.0',2400000,4120,'en'],
         ['google/gemma-2-2b-it','text-generation',2.61,'gemma',540000,2540,'en'],
         ['openai/whisper-small','automatic-speech-recognition',0.244,'apache-2.0',930000,1320,'tr en'],
@@ -47,7 +53,7 @@ function models(array $filters, bool $demo): array {
     $q=trim($filters['q']??'');
     checkInput(strlen($q)<=150);
     $sort=['trend'=>'trendingScore','downloads'=>'downloads','likes'=>'likes','date'=>'lastModified'][$filters['sort']??'']??'trendingScore';
-    $params=['limit'=>24,'sort'=>$sort,'direction'=>-1];
+    $params=['limit'=>($filters['guide']??'')==='1'?48:24,'sort'=>$sort,'direction'=>-1];
     $cursor=$filters['cursor']??'';
     checkInput(is_string($cursor) && strlen($cursor)<4096);
     if ($cursor!=='') $params['cursor']=$cursor;

@@ -9,14 +9,14 @@ async function showDataset(id){
     <header class="banner"><div class="profile">${avatar(id)}<div>${publisherLink(d)}<h1>${esc(id.split('/').pop())}</h1></div></div>
     <div class="actions">${dataActions(id,true)}<a class="button" target="_blank" rel="noopener" href="${hf}/datasets/${dsPath(id)}">Hugging Face ↗</a></div></header>
     <div class="modelNumbers" id="dsNumbers"></div>
-    <div class="dataTabs">${['Önizleme','Şema ve bölümler','README','Dosyalar','Notlarım'].map((v,i)=>`<button data-pane="${i}">${v}</button>`).join('')}</div>
+    <div class="dataTabs">${['Önizleme','Şema ve bölümler','README','Dosyalar',...(me.name?['Notlarım']:[])].map((v,i)=>`<button data-pane="${i}">${v}</button>`).join('')}</div>
     <section class="dsPane" id="previewData"><p>Satırlar yükleniyor…</p></section>
     <section class="dsPane" hidden><div class="facts">${factsData(d).map(([k,v])=>`<div><span>${k}</span><strong>${esc(v)}</strong></div>`).join('')}</div><div id="sizes"></div><div id="schema"></div></section>
     <section class="dsPane" hidden id="readme"></section>
     <section class="dsPane" hidden><input id="fileFilter" type="search" placeholder="Dosya ara" aria-label="Dosya ara"><div id="dataFiles"></div><div class="pager" id="filePager"></div></section>
-    <section class="dsPane" hidden><form id="dataNote"><label>Özel not<textarea id="dsNote" maxlength="1000" rows="6" placeholder="Kullanım amacı, lisans veya veri kalitesi…">${esc(me.datasets[id]?.note||'')}</textarea></label><button class="solid">Notu kaydet</button></form></section>`;
+    ${me.name?`<section class="dsPane" hidden><form id="dataNote"><label>Özel not<textarea id="dsNote" maxlength="1000" rows="6" placeholder="Kullanım amacı, lisans veya veri kalitesi…">${esc(me.datasets[id]?.note||'')}</textarea></label><button class="solid">Notu kaydet</button></form></section>`:''}`;
     datasetTray();
-    $('dataNote').onsubmit=e=>{e.preventDefault();saveData(id,false,$('dsNote').value)};
+    if(me.name)$('dataNote').onsubmit=e=>{e.preventDefault();saveData(id,false,$('dsNote').value)};
     const tabs=ds.querySelectorAll('[data-pane]');
     function select(i){
         tabs.forEach((b,n)=>b.classList.toggle('active',i===n));

@@ -30,9 +30,16 @@ function technical(){
         ['FP16 ağırlık',m=>m.b?num(+(2*m.b).toFixed(3))+' GB':'—'],
         ['INT4 ağırlık',m=>m.b?num(+(m.b/2).toFixed(3))+' GB':'—']
     ];
+    if(chosen.some(isGGUF)){
+        rows.splice(1,0,
+            ['Biçim',m=>isGGUF(m)?'GGUF':m.tags?.includes('safetensors')?'Safetensors':'—'],
+            ['GGUF mimarisi',m=>m.architecture||'—'],
+            ['GGUF bağlamı',m=>m.context?num(m.context)+' token':'—'],
+            ['GGUF dosya türleri',m=>m.formats||'—',false,true]);
+    }
     return '<div class="scrollTable">'+`<table><thead><tr><th>Özellik</th>${chosen.map(m=>`<th>${esc(m.id)}</th>`).join('')}</tr></thead>
-        <tbody>${rows.map(([label,get,chart])=>{
+        <tbody>${rows.map(([label,get,chart,expand])=>{
             const values=chosen.map(get);
-            return `<tr class="${new Set(values).size>1?'diff':'same'}"><th>${label}</th>${values.map(v=>`<td>${chart&&v!=null?num(v)+`<meter min="0" max="${Math.max(1,...values)}" value="${v}"></meter>`:esc(v)}</td>`).join('')}</tr>`;
+            return `<tr class="${new Set(values).size>1?'diff':'same'}"><th>${label}</th>${values.map(v=>`<td>${expand&&v!=='—'?'<details><summary>'+v.split(', ').length+' biçim</summary>'+esc(v)+'</details>':chart&&v!=null?num(v)+`<meter min="0" max="${Math.max(1,...values)}" value="${v}"></meter>`:esc(v)}</td>`).join('')}</tr>`;
         }).join('')}</tbody></table></div>`;
 }

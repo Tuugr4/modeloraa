@@ -134,3 +134,31 @@ dialog{padding:17px}
 .tabs{gap:12px;font-size:13px;justify-content:space-between}
 }
 @media print{body>*:not(dialog),#close,.actions{display:none!important}dialog{position:static;width:100%;max-height:none;overflow:visible}dialog::backdrop{background:white}}
+
+dialog:has(.accountHead){width:min(92%,460px)}
+.accountHead{display:flex;align-items:center;gap:12px}
+.accountHead img{width:38px}
+.accountHead h2{margin:0;overflow-wrap:anywhere}
+.accountLinks{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:24px 0}
+.accountLinks a,.modelAside{padding:18px;border:1px solid var(--edge);background:var(--wash);border-radius:16px}
+.accountLinks strong{display:block;font-size:28px;color:var(--hot);margin-bottom:6px}
+.accountLinks a:hover{border-color:var(--hot)}
+#account label{display:grid;gap:6px;margin-bottom:16px}
+#account input{width:100%}
+.modelAside{align-self:start;min-width:0}
+.modelAside h3:first-child{margin-top:0}
+.modelAside>a{display:block;color:var(--hot);padding:10px 0;border-bottom:1px solid var(--edge)}
+.empty p{max-width:46ch;margin:12px auto 22px;color:var(--sub)}
+
+#libraryTabs{display:flex;gap:22px;max-width:1360px;width:92%;margin:24px auto 0;border-bottom:1px solid var(--edge);overflow:auto;white-space:nowrap}
+#libraryTabs a{padding:12px 0;color:var(--sub);font-weight:600}
+#libraryTabs [aria-current]{color:var(--hot);border-bottom:2px solid}
+#libraryTabs small{background:var(--soft);padding:2px 6px;border-radius:8px}
+.savedComparison{margin:16px 0;overflow-wrap:anywhere}
+.savedComparison h3 a:hover,.editNote{color:var(--hot)}
+.savedComparison p,.recordNote{white-space:pre-wrap;overflow-wrap:anywhere}
+.savedComparison small{color:var(--sub)}
+#noteEditor textarea{display:block;width:100%;margin:8px 0 16px;resize:vertical}
+.editNote{padding:4px 0;font-size:13px}
+#dsMatrix>button:first-child{margin:6px 10px 6px 0}
+.accountLinks a:last-child{grid-column:1/-1}

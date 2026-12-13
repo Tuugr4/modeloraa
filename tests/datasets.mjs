@@ -10,6 +10,10 @@ async function request(action,token,body,status=200){
 const {token}=await request('init');
 const id='openai/gsm8k';
 await request('datasetSave&id='+id,'bad',{note:'x'},400);
+for(const action of ['save','remove','datasetSave','datasetRemove']){
+    await request(action+'&id='+id,token,{},401);
+}
+await request('register',token,{name:crypto.randomUUID().slice(0,15),password:crypto.randomUUID()});
 await request('datasetSave&id=../bad',token,{},400);
 await request('datasetSave&id='+id,token,{note:'Türkçe deneme'});
 const state=await request('init');
